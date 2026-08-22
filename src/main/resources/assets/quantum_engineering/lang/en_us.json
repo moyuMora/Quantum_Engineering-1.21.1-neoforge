@@ -1,7 +1,7 @@
 {
   "itemGroup.quantum_engineering": "Example Mod Tab",
   "block.quantum_engineering.example_block": "Example Block",
-  "item.quantum_engineering.example_item": "Example Item",
+  "item.quantum_engineering.wrench": "wrench",
 
   "quantum_engineering.configuration.title": "Quantum Engineering Configs",
   "quantum_engineering.configuration.section.quantum_engineering.common.toml": "Quantum Engineering Configs",
