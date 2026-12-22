@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "main": "quantum_engineering:block/block_36",
+    "particle": "#main"
+  },
+  "elements": [
+    {
+      "from": [6, 6, 6],
+      "to": [10, 10, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#main"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#main"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#main"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#main"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#main"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#main"
+        }
+      }
+    }
+  ]
+}

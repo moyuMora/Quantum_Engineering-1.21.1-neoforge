@@ -1,0 +1,14 @@
+{
+  "parent": "quantum_engineering:block/block_36_port",
+  "display": {
+    "gui": {
+      "rotation": [22, 155, 0],
+      "translation": [
+        2,
+        -2,
+        0
+      ],
+      "scale": [1, 1, 1]
+    }
+  }
+}

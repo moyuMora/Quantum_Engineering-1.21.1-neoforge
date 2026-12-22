@@ -1,0 +1,9 @@
+{
+  "parent": "quantum_engineering:block/block_36",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "scale": [2.35, 2.35, 2.35]
+    }
+  }
+}

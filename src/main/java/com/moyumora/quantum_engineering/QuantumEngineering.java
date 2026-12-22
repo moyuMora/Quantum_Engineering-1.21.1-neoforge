@@ -1,6 +1,9 @@
 package com.moyumora.quantum_engineering;
 
+import com.moyumora.quantum_engineering.item.ModCreativeModeTabs;
 import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.registry.ModBlocks;
+import com.moyumora.quantum_engineering.registry.ModBlockEntities;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -46,7 +49,10 @@ public class QuantumEngineering {
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
 
+        ModBlocks.BLOCKS.register(modEventBus);
+        ModBlockEntities.TYPES.register(modEventBus);
         ModItems.register(modEventBus);
+        ModCreativeModeTabs.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (QuantumEngineering) to respond directly to events.

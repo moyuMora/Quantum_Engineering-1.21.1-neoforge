@@ -1,0 +1,115 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "quantum_engineering:block/block_36"
+      }
+    },
+    {
+      "when": {
+        "north": "link"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_link"
+      }
+    },
+    {
+      "when": {
+        "north": "port"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_port"
+      }
+    },
+    {
+      "when": {
+        "east": "link"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_link",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "port"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_port",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "link"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_link",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "port"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_port",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "link"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_link",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "port"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_port",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "link"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_link",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "port"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_port",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "link"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_link",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "port"
+      },
+      "apply": {
+        "model": "quantum_engineering:block/block_36_port",
+        "x": 90
+      }
+    }
+  ]
+}

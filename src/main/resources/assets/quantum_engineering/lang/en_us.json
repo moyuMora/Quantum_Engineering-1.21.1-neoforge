@@ -1,6 +1,9 @@
 {
-  "itemGroup.quantum_engineering": "Example Mod Tab",
-  "block.quantum_engineering.example_block": "Example Block",
+  "itemGroup.quantum_engineering_tab": "Quantum Engineering",
+  "block.quantum_engineering.block_36": "B36 Pipe",
+  "item.quantum_engineering.block_36_port": "B36 Pipe Port",
+  "block.quantum_engineering.quantum_block": "Quantum Block",
+  "message.quantum_engineering.probability": "%s · Probability %s",
   "item.quantum_engineering.wrench": "wrench",
 
   "quantum_engineering.configuration.title": "Quantum Engineering Configs",

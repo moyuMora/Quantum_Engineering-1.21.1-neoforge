@@ -1,6 +1,9 @@
 package com.moyumora.quantum_engineering;
 
 import net.minecraft.client.Minecraft;
+import com.moyumora.quantum_engineering.client.QuantumRenderer;
+import com.moyumora.quantum_engineering.registry.ModBlockEntities;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -15,6 +18,11 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
 @EventBusSubscriber(modid = QuantumEngineering.MODID, value = Dist.CLIENT)
 public class QuantumEngineeringClient {
+    @SubscribeEvent
+    static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModBlockEntities.QUANTUM.get(), QuantumRenderer::new);
+    }
+
     public QuantumEngineeringClient(ModContainer container) {
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.

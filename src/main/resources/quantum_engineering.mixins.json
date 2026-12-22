@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.moyumora.quantum_engineering.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": ["PistonMixin", "ResolverMixin", "LevelMixin", "ServerLevelAccess", "PistonAccess"],
   "injectors": {
     "defaultRequire": 1
   },
