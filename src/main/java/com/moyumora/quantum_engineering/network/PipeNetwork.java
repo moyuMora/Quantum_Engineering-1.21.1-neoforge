@@ -2,6 +2,7 @@ package com.moyumora.quantum_engineering.network;
 
 import com.moyumora.quantum_engineering.QuantumEngineering;
 import com.moyumora.quantum_engineering.block.PipeBlock;
+import com.moyumora.quantum_engineering.block.PortBlock;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -59,6 +60,13 @@ public final class PipeNetwork {
             BlockPos pos = pending.remove();
             if (network.pipes.contains(pos)) continue;
             var state = level.getBlockState(pos);
+            if (state.getBlock() instanceof PortBlock) {
+                network.pipes.add(pos);
+                for (Direction d : Direction.values()) {
+                    if (PipeBlock.port(state, d)) network.ports.add(new Port(pos, d));
+                }
+                continue;
+            }
             if (!(state.getBlock() instanceof PipeBlock)) continue;
             network.pipes.add(pos);
             for (Direction d : Direction.values()) {
@@ -66,13 +74,15 @@ public final class PipeNetwork {
                     network.ports.add(new Port(pos, d));
                     continue;
                 }
+                if (PipeBlock.closed(state, d)) continue;
                 BlockPos next = pos.relative(d);
                 if (!level.hasChunkAt(next)) {
                     complete = false;
                     continue;
                 }
                 var neighbor = level.getBlockState(next);
-                if (neighbor.getBlock() instanceof PipeBlock && !PipeBlock.port(neighbor, d.getOpposite())) {
+                if (neighbor.getBlock() instanceof PipeBlock && !PipeBlock.port(neighbor, d.getOpposite())
+                        && !PipeBlock.closed(neighbor, d.getOpposite())) {
                     pending.add(next);
                 }
             }

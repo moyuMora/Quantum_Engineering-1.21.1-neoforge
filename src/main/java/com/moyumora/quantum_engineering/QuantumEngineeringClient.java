@@ -2,6 +2,11 @@ package com.moyumora.quantum_engineering;
 
 import net.minecraft.client.Minecraft;
 import com.moyumora.quantum_engineering.client.QuantumRenderer;
+import com.moyumora.quantum_engineering.client.WrenchRenderer;
+import com.moyumora.quantum_engineering.item.ModItems;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import com.moyumora.quantum_engineering.registry.ModBlockEntities;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.api.distmarker.Dist;
@@ -21,6 +26,19 @@ public class QuantumEngineeringClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.QUANTUM.get(), QuantumRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void registerItemRenderers(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            private WrenchRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new WrenchRenderer();
+                return renderer;
+            }
+        }, ModItems.WRENCH.get());
     }
 
     public QuantumEngineeringClient(ModContainer container) {

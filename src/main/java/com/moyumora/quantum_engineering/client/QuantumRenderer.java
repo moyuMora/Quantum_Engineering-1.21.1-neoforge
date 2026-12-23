@@ -16,7 +16,7 @@ public final class QuantumRenderer implements BlockEntityRenderer<QuantumBlockEn
     @Override
     public void render(QuantumBlockEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers,
                        int light, int overlay) {
-        if (entity.branch() == null) return;
+        if (entity.branch() == null || PortAnimations.hidden(entity.getBlockPos(), entity.getBlockState())) return;
         pose.pushPose();
         pose.translate(0.125, 0.125, 0.125);
         pose.scale(0.75F, 0.75F, 0.75F);

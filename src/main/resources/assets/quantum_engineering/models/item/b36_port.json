@@ -1,5 +1,5 @@
 {
-  "parent": "quantum_engineering:block/block_36_port",
+  "parent": "quantum_engineering:block/b36_port",
   "display": {
     "gui": {
       "rotation": [22, 155, 0],

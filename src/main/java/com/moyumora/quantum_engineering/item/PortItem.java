@@ -2,11 +2,13 @@ package com.moyumora.quantum_engineering.item;
 
 import com.moyumora.quantum_engineering.block.PipeBlock;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import com.moyumora.quantum_engineering.block.PortBlock;
 import net.minecraft.world.item.context.UseOnContext;
 
-public final class PortItem extends Item {
-    public PortItem(Properties properties) { super(properties); }
+public final class PortItem extends BlockItem {
+    public PortItem(Block block, Properties properties) { super(block, properties); }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
@@ -14,9 +16,12 @@ public final class PortItem extends Item {
         var pos = context.getClickedPos();
         var face = context.getClickedFace();
         var state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof PipeBlock) || PipeBlock.port(state, face)) return InteractionResult.PASS;
+        if (!(state.getBlock() instanceof PipeBlock || state.getBlock() instanceof PortBlock)
+                || context.isSecondaryUseActive() || PipeBlock.port(state, face)) return super.useOn(context);
+        var mounted = state.getBlock() instanceof PortBlock ? state.setValue(PortBlock.face(face), true)
+                : state.setValue(PipeBlock.FACES.get(face), PipeBlock.Face.PORT);
         if (!level.isClientSide) {
-            if (!level.setBlockAndUpdate(pos, state.setValue(PipeBlock.FACES.get(face), PipeBlock.Face.PORT))) {
+            if (!level.setBlockAndUpdate(pos, mounted)) {
                 return InteractionResult.FAIL;
             }
             context.getItemInHand().consume(1, context.getPlayer());

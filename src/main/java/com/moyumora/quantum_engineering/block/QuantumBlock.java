@@ -1,12 +1,6 @@
 package com.moyumora.quantum_engineering.block;
 
 import com.moyumora.quantum_engineering.network.QuantumData;
-import com.moyumora.quantum_engineering.item.ModItems;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -24,19 +18,6 @@ public final class QuantumBlock extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new QuantumBlockEntity(pos, state);
-    }
-
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                              Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(ModItems.WRENCH.get())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof QuantumBlockEntity entity
-                && entity.branch() != null) {
-            var branch = entity.branch();
-            player.displayClientMessage(Component.translatable("message.quantum_engineering.probability",
-                    branch.original().getBlock().getName(), branch.probability().toString()), true);
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

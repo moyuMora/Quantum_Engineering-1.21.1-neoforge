@@ -6,12 +6,19 @@
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "quantum_engineering:b36_port",
+          "properties": {
+            "north": "true"
+          }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quantum_engineering:block_36"
+          "name": "quantum_engineering:b36_port"
         }
       ]
     },
@@ -23,16 +30,16 @@
         },
         {
           "condition": "minecraft:block_state_property",
-          "block": "quantum_engineering:block_36",
+          "block": "quantum_engineering:b36_port",
           "properties": {
-            "north": "port"
+            "east": "true"
           }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quantum_engineering:block_36_port"
+          "name": "quantum_engineering:b36_port"
         }
       ]
     },
@@ -44,16 +51,16 @@
         },
         {
           "condition": "minecraft:block_state_property",
-          "block": "quantum_engineering:block_36",
+          "block": "quantum_engineering:b36_port",
           "properties": {
-            "east": "port"
+            "south": "true"
           }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quantum_engineering:block_36_port"
+          "name": "quantum_engineering:b36_port"
         }
       ]
     },
@@ -65,16 +72,16 @@
         },
         {
           "condition": "minecraft:block_state_property",
-          "block": "quantum_engineering:block_36",
+          "block": "quantum_engineering:b36_port",
           "properties": {
-            "south": "port"
+            "west": "true"
           }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quantum_engineering:block_36_port"
+          "name": "quantum_engineering:b36_port"
         }
       ]
     },
@@ -86,16 +93,16 @@
         },
         {
           "condition": "minecraft:block_state_property",
-          "block": "quantum_engineering:block_36",
+          "block": "quantum_engineering:b36_port",
           "properties": {
-            "west": "port"
+            "up": "true"
           }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quantum_engineering:block_36_port"
+          "name": "quantum_engineering:b36_port"
         }
       ]
     },
@@ -107,37 +114,16 @@
         },
         {
           "condition": "minecraft:block_state_property",
-          "block": "quantum_engineering:block_36",
+          "block": "quantum_engineering:b36_port",
           "properties": {
-            "up": "port"
+            "down": "true"
           }
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quantum_engineering:block_36_port"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "quantum_engineering:block_36",
-          "properties": {
-            "down": "port"
-          }
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "quantum_engineering:block_36_port"
+          "name": "quantum_engineering:b36_port"
         }
       ]
     }

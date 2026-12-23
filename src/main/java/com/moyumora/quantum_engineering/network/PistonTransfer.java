@@ -21,7 +21,9 @@ public final class PistonTransfer {
     private final Map<BlockPos, Branch> sources = new LinkedHashMap<>();
     private final Map<BlockPos, Branch> targets = new LinkedHashMap<>();
     private final Set<BlockPos> destroy = new LinkedHashSet<>();
-    private final Map<List<Port>, List<Port>> inputs = new LinkedHashMap<>();
+    private final Map<Set<Port>, List<Port>> inputs = new LinkedHashMap<>();
+    private final Set<Port> visited = new HashSet<>();
+    private final List<PortMotion> motions = new ArrayList<>();
     private final Set<BlockPos> reserved = new HashSet<>();
 
     private PistonTransfer(ServerLevel level) {
@@ -31,7 +33,7 @@ public final class PistonTransfer {
     public static boolean push(ServerLevel level, BlockPos piston, PistonStructureResolver resolver) {
         var plan = new PistonTransfer(level);
         plan.reserved.add(piston);
-        if (!plan.line(resolver, true)) return false;
+        if (!plan.line(resolver)) return false;
         if (plan.inputs.isEmpty()) return plan.commit();
 
         // Vanilla dequeues block events sequentially. Include other powered pistons
@@ -56,8 +58,8 @@ public final class PistonTransfer {
             }
         }
         plan.reserved.addAll(peers.keySet().stream().map(BlockEventData::pos).toList());
-        boolean accepted = peers.values().stream().allMatch(other -> plan.line(other, true))
-                && plan.inputs.entrySet().stream().allMatch(e -> plan.route(e.getKey(), e.getValue()))
+        boolean accepted = peers.values().stream().allMatch(plan::line)
+                && plan.routeAll()
                 && plan.commit();
         // Successful peers now have empty head spaces and animate in their own normal events.
         // Rejected peers must not retry separately against the same unchanged inputs.
@@ -91,7 +93,21 @@ public final class PistonTransfer {
                 && level.getWorldBorder().isWithinBounds(pos) && targets.putIfAbsent(pos, value) == null;
     }
 
-    private boolean line(PistonStructureResolver resolver, boolean allowEntry) {
+    // Each wave contains only networks reached by real blocks from the previous wave.
+    // Mark all current networks before processing exits, including sibling branches.
+    private boolean routeAll() {
+        while (!inputs.isEmpty()) {
+            var wave = new LinkedHashMap<>(inputs);
+            inputs.clear();
+            for (var network : wave.keySet()) visited.addAll(network);
+            for (var entry : wave.entrySet()) {
+                if (!route(entry.getKey(), entry.getValue())) return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean line(PistonStructureResolver resolver) {
         Direction move = resolver.getPushDirection();
         for (BlockPos pos : resolver.getToDestroy()) {
             if (reserved.contains(pos) || sources.containsKey(pos) || !destroy.add(pos)) return false;
@@ -100,9 +116,12 @@ public final class PistonTransfer {
             if (!take(pos)) return false;
             BlockPos next = pos.relative(move);
             if (PipeBlock.port(level.getBlockState(next), move.getOpposite())) {
-                if (!allowEntry || forbidden(sources.get(pos).original())) return false;
-                var ports = PipeNetwork.at(level, next).ports();
-                inputs.computeIfAbsent(ports, ignored -> new ArrayList<>()).add(new Port(next, move.getOpposite()));
+                Port entry = new Port(next, move.getOpposite());
+                if (visited.contains(entry) || forbidden(sources.get(pos).original())) return false;
+                var ports = Set.copyOf(PipeNetwork.at(level, next).ports());
+                if (!ports.contains(entry)) return false;
+                inputs.computeIfAbsent(ports, ignored -> new ArrayList<>()).add(entry);
+                motions.add(PortMotion.of(entry, sources.get(pos), true));
             } else if (!place(next, sources.get(pos))) return false;
         }
         return true;
@@ -123,7 +142,7 @@ public final class PistonTransfer {
         return level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos);
     }
 
-    private boolean route(List<Port> network, List<Port> entries) {
+    private boolean route(Set<Port> network, List<Port> entries) {
         Branch merged = merge(entries);
         if (merged == null) return false;
         List<Port> exits = new ArrayList<>();
@@ -131,20 +150,25 @@ public final class PistonTransfer {
             BlockPos outside = port.outside();
             if (entries.contains(port) || !available(outside)) continue;
             BlockState state = level.getBlockState(outside);
+            // Adjacent panels cannot forward a block without a real output space.
+            if (PipeBlock.port(state, port.face().getOpposite())) continue;
             if (!state.isAir()) {
                 if (!PistonBaseBlock.isPushable(state, level, outside, port.face(), false, port.face())) continue;
-                var line = new PistonStructureResolver(level, port.pipe(), port.face(), true);
-                if (!line.resolve()) {
-                    if (line.getToPush().size() >= PistonStructureResolver.MAX_PUSH_DEPTH) return false;
+                var chain = new PistonStructureResolver(level, port.pipe(), port.face(), true);
+                if (!chain.resolve()) {
+                    if (chain.getToPush().size() >= PistonStructureResolver.MAX_PUSH_DEPTH) return false;
                     continue;
                 }
-                if (!line(line, false)) return false;
+                if (!line(chain)) return false;
             }
             exits.add(port);
         }
         if (exits.isEmpty() || entries.size() > 1 && exits.size() != 1) return false;
         Branch copy = merged.withProbability(merged.probability().divide(exits.size()));
-        for (Port exit : exits) if (!place(exit.outside(), copy)) return false;
+        for (Port exit : exits) {
+            if (!place(exit.outside(), copy)) return false;
+            motions.add(PortMotion.of(exit, copy, false));
+        }
         return true;
     }
 
@@ -164,7 +188,10 @@ public final class PistonTransfer {
         }
         if (entries.isEmpty()) return false;
         Branch merged = plan.merge(entries);
-        return merged != null && plan.place(destination.outside(), merged) && plan.commit();
+        if (merged == null || !plan.place(destination.outside(), merged)) return false;
+        for (Port entry : entries) plan.motions.add(PortMotion.of(entry, plan.sources.get(entry.outside()), true));
+        plan.motions.add(PortMotion.of(destination, merged, false));
+        return plan.commit();
     }
 
     private boolean commit() {
@@ -193,6 +220,7 @@ public final class PistonTransfer {
                 ((QuantumBlockEntity) level.getBlockEntity(pos)).initialize(branch);
             }
         });
+        motions.forEach(motion -> motion.send(level));
         // Deliver shape and redstone updates only when all branch metadata is in place.
         before.forEach((pos, old) -> level.markAndNotifyBlock(pos, level.getChunkAt(pos), old, level.getBlockState(pos),
                 Block.UPDATE_ALL | Block.UPDATE_MOVE_BY_PISTON, Block.UPDATE_LIMIT));

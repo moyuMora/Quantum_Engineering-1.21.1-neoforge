@@ -1,6 +1,13 @@
 {
-  "parent": "item/generated",
-  "textures": {
-    "layer0": "quantum_engineering:item/wrench"
+  "parent": "minecraft:builtin/entity",
+  "textures": { "particle": "quantum_engineering:item/wrench" },
+  "display": {
+    "gui": { "rotation": [10, 12, -42], "translation": [-0.85, -0.85, 0], "scale": [0.63, 0.63, 0.63] },
+    "ground": { "translation": [0, 4, 0], "scale": [0.36, 0.36, 0.36] },
+    "fixed": { "rotation": [0, 180, -40], "translation": [0.6, -0.6, 0], "scale": [0.62, 0.62, 0.62] },
+    "firstperson_righthand": { "rotation": [0, -60, 12], "translation": [0, 1, 0], "scale": [0.70, 0.70, 0.70] },
+    "firstperson_lefthand": { "rotation": [0, -60, 12], "translation": [0, 1, 0], "scale": [0.70, 0.70, 0.70] },
+    "thirdperson_righthand": { "rotation": [0, -90, 10], "translation": [0, 3, 0], "scale": [0.86, 0.86, 0.86] },
+    "thirdperson_lefthand": { "rotation": [0, -90, 10], "translation": [0, 3, 0], "scale": [0.86, 0.86, 0.86] }
   }
 }

@@ -2,7 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "quantum_engineering:block/block_36"
+        "model": "quantum_engineering:block/b36_pipe"
       }
     },
     {
@@ -10,7 +10,7 @@
         "north": "link"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_link"
+        "model": "quantum_engineering:block/b36_pipe_link"
       }
     },
     {
@@ -18,7 +18,7 @@
         "north": "port"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_port"
+        "model": "quantum_engineering:block/b36_port"
       }
     },
     {
@@ -26,7 +26,7 @@
         "east": "link"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_link",
+        "model": "quantum_engineering:block/b36_pipe_link",
         "y": 90
       }
     },
@@ -35,7 +35,7 @@
         "east": "port"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_port",
+        "model": "quantum_engineering:block/b36_port",
         "y": 90
       }
     },
@@ -44,7 +44,7 @@
         "south": "link"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_link",
+        "model": "quantum_engineering:block/b36_pipe_link",
         "y": 180
       }
     },
@@ -53,7 +53,7 @@
         "south": "port"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_port",
+        "model": "quantum_engineering:block/b36_port",
         "y": 180
       }
     },
@@ -62,7 +62,7 @@
         "west": "link"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_link",
+        "model": "quantum_engineering:block/b36_pipe_link",
         "y": 270
       }
     },
@@ -71,7 +71,7 @@
         "west": "port"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_port",
+        "model": "quantum_engineering:block/b36_port",
         "y": 270
       }
     },
@@ -80,7 +80,7 @@
         "up": "link"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_link",
+        "model": "quantum_engineering:block/b36_pipe_link",
         "x": 270
       }
     },
@@ -89,7 +89,7 @@
         "up": "port"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_port",
+        "model": "quantum_engineering:block/b36_port",
         "x": 270
       }
     },
@@ -98,7 +98,7 @@
         "down": "link"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_link",
+        "model": "quantum_engineering:block/b36_pipe_link",
         "x": 90
       }
     },
@@ -107,7 +107,7 @@
         "down": "port"
       },
       "apply": {
-        "model": "quantum_engineering:block/block_36_port",
+        "model": "quantum_engineering:block/b36_port",
         "x": 90
       }
     }

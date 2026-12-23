@@ -1,13 +1,15 @@
 package com.moyumora.quantum_engineering.block;
 
-import com.moyumora.quantum_engineering.item.ModItems;
 import com.moyumora.quantum_engineering.network.PipeNetwork;
+import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.registry.ModBlocks;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.*;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
@@ -21,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class PipeBlock extends Block {
     public enum Face implements StringRepresentable {
-        NONE, LINK, PORT;
+        NONE, LINK, PORT, CLOSED;
         public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
 
@@ -59,11 +61,17 @@ public final class PipeBlock extends Block {
     }
 
     public static boolean port(BlockState state, Direction d) {
+        if (state.getBlock() instanceof PortBlock) return state.getValue(PortBlock.face(d));
         return state.getBlock() instanceof PipeBlock && state.getValue(FACES.get(d)) == Face.PORT;
     }
 
-    private static Face connection(BlockState neighbor, Direction d) {
-        return neighbor.getBlock() instanceof PipeBlock && !port(neighbor, d.getOpposite()) ? Face.LINK : Face.NONE;
+    public static boolean closed(BlockState state, Direction d) {
+        return state.getBlock() instanceof PipeBlock && state.getValue(FACES.get(d)) == Face.CLOSED;
+    }
+
+    public static Face connection(BlockState neighbor, Direction d) {
+        return neighbor.getBlock() instanceof PipeBlock && !port(neighbor, d.getOpposite())
+                && !closed(neighbor, d.getOpposite()) ? Face.LINK : Face.NONE;
     }
 
     @Override
@@ -79,38 +87,83 @@ public final class PipeBlock extends Block {
     @Override
     public BlockState updateShape(BlockState state, Direction d, BlockState neighbor, LevelAccessor level,
                                   BlockPos pos, BlockPos other) {
-        return port(state, d) ? state : state.setValue(FACES.get(d), connection(neighbor, d));
+        return port(state, d) || closed(state, d) ? state : state.setValue(FACES.get(d), connection(neighbor, d));
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter view, BlockPos pos, CollisionContext context) {
+        // A manually closed side has no visual or physical arm. Share shapes with NONE.
+        for (var property : FACES.values()) {
+            if (state.getValue(property) == Face.CLOSED) state = state.setValue(property, Face.NONE);
+        }
         return SHAPES.computeIfAbsent(state, key -> {
             VoxelShape shape = box(6, 6, 6, 10, 10, 10);
             for (Direction d : Direction.values()) {
-                if (key.getValue(FACES.get(d)) != Face.NONE) shape = Shapes.or(shape, ARMS.get(d));
+                if (key.getValue(FACES.get(d)) == Face.LINK || port(key, d)) shape = Shapes.or(shape, ARMS.get(d));
                 if (port(key, d)) shape = Shapes.or(shape, PANELS.get(d));
             }
             return shape;
         });
     }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                              Player player, InteractionHand hand, BlockHitResult hit) {
-        if (stack.is(ModItems.WRENCH.get()) && player.mayBuild()) {
-            var local = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+    static VoxelShape panel(Direction d) { return PANELS.get(d); }
+
+    public static boolean hitsPanel(BlockState state, BlockPos pos, BlockHitResult hit, Direction d) {
+        return port(state, d) && panel(d).bounds().inflate(0.001)
+                .contains(hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    public static Direction hitSide(BlockState state, BlockPos pos, BlockHitResult hit) {
+        var point = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+        for (Direction d : Direction.values()) {
+            if (hitsPanel(state, pos, hit, d)) return d;
+        }
+        if (state.getBlock() instanceof PipeBlock) {
             for (Direction d : Direction.values()) {
-                if (port(state, d) && PANELS.get(d).bounds().inflate(0.001).contains(local)) {
-                    Face replacement = connection(level.getBlockState(pos.relative(d)), d);
-                    if (!level.isClientSide && level.setBlockAndUpdate(pos, state.setValue(FACES.get(d), replacement))
-                            && !player.isCreative()) {
-                        player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.PORT.get()));
-                    }
-                    return ItemInteractionResult.sidedSuccess(level.isClientSide);
-                }
+                if (state.getValue(FACES.get(d)) == Face.LINK && ARMS.get(d).bounds().inflate(0.001).contains(point)) return d;
             }
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return hit.getDirection();
+    }
+
+    public static boolean toggle(Level level, BlockPos pos, Direction d) {
+        var state = level.getBlockState(pos);
+        var other = pos.relative(d);
+        var neighbor = level.getBlockState(other);
+        Direction reverse = d.getOpposite();
+        if (!(state.getBlock() instanceof PipeBlock) || !(neighbor.getBlock() instanceof PipeBlock)
+                || port(state, d) || port(neighbor, reverse)) return false;
+        if (closed(state, d) || closed(neighbor, reverse)) {
+            level.setBlockAndUpdate(pos, state.setValue(FACES.get(d), Face.LINK));
+            level.setBlockAndUpdate(other, neighbor.setValue(FACES.get(reverse), Face.LINK));
+        } else {
+            level.setBlockAndUpdate(pos, state.setValue(FACES.get(d), Face.CLOSED));
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                       boolean harvest, FluidState fluid) {
+        if (player.getMainHandItem().is(ModItems.WRENCH.get())) {
+            var panels = ModBlocks.PORT.get().defaultBlockState();
+            boolean any = false;
+            for (Direction d : Direction.values()) {
+                boolean mounted = port(state, d);
+                panels = panels.setValue(PortBlock.face(d), mounted);
+                any |= mounted;
+            }
+            if (any) return level.setBlockAndUpdate(pos, panels);
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, harvest, fluid);
+    }
+
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
+                              BlockEntity entity, ItemStack tool) {
+        // The retained panels are still in the world. Run the ordinary loot table for a bare pipe.
+        super.playerDestroy(level, player, pos, tool.is(ModItems.WRENCH.get()) ? defaultBlockState() : state,
+                entity, tool);
     }
 
     @Override
