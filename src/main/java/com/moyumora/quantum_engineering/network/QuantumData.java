@@ -48,28 +48,57 @@ public final class QuantumData extends SavedData {
     }
 
     public static void observe(Level world, BlockPos pos) {
-        if (!(world instanceof ServerLevel level)
-                || !(level.getBlockEntity(pos) instanceof QuantumBlockEntity entity)) return;
+        if (world instanceof ServerLevel level) collapse(level, pos, true);
+    }
+
+    public static void observeInPlace(ServerLevel level, BlockPos pos) {
+        collapse(level, pos, false);
+    }
+
+    private static void collapse(ServerLevel level, BlockPos pos, boolean breaking) {
+        if (!(level.getBlockEntity(pos) instanceof QuantumBlockEntity entity)) return;
         Branch branch = entity.branch();
-        if (branch == null) return;
         QuantumData data = get(level);
-        var group = data.groups.get(branch.id());
-        if (group == null || !group.containsKey(pos)) return;
+        var group = branch == null ? null : data.groups.get(branch.id());
+        if (group == null || !group.containsKey(pos)) {
+            // An unregistered copy cannot claim the real group's result.
+            if (!breaking) level.removeBlock(pos, false);
+            return;
+        }
         BlockPos winner = data.valid(level, pos, branch) ? choose(level, group) : null;
         data.groups.remove(branch.id());
         data.setDirty();
-        // The original destruction call is responsible for removing the observed position.
+        // A destruction caller removes its own position. In-place observations resolve every site.
         for (BlockPos other : group.keySet()) {
-            if (!other.equals(pos) && level.getBlockEntity(other) instanceof QuantumBlockEntity be
+            if ((!breaking || !other.equals(pos)) && level.getBlockEntity(other) instanceof QuantumBlockEntity be
                     && be.branch() != null && be.branch().id().equals(branch.id())) {
                 level.setBlockAndUpdate(other, other.equals(winner) ? branch.original() : Blocks.AIR.defaultBlockState());
             }
         }
-        if (pos.equals(winner)) {
+        if (breaking && pos.equals(winner)) {
             ItemStack drop = new ItemStack(branch.original().getBlock());
             if (drop.isEmpty()) Block.dropResources(branch.original(), level, pos, null);
             else Block.popResource(level, pos, drop);
         }
+    }
+
+    /** Only a complete registered pair may be spent. Unlink it before either block sends updates. */
+    public boolean consumePair(ServerLevel level, BlockPos left, BlockPos right, Branch a, Branch b) {
+        if (left.equals(right) || !a.id().equals(b.id()) || a.original() != b.original()
+                || !a.probability().add(b.probability()).equals(Fraction.ONE)) return false;
+        var group = groups.get(a.id());
+        if (group == null || group.size() != 2 || !b.equals(group.get(right)) || !valid(level, left, a)) return false;
+        groups.remove(a.id());
+        setDirty();
+        var positions = List.of(left, right);
+        var quantum = level.getBlockState(left);
+        var air = Blocks.AIR.defaultBlockState();
+        for (BlockPos pos : positions) level.setBlock(pos, air, Block.UPDATE_KNOWN_SHAPE);
+        for (BlockPos pos : positions) {
+            level.levelEvent(2001, pos, Block.getId(a.original()));
+            level.markAndNotifyBlock(pos, level.getChunkAt(pos), quantum, air, Block.UPDATE_ALL, Block.UPDATE_LIMIT);
+        }
+        return true;
     }
 
     // Uniform integer in [0, lcm), including for weights below floating-point precision.

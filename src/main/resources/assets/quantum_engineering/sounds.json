@@ -1,0 +1,62 @@
+{
+  "observer_craft": {
+    "subtitle": "subtitles.quantum_engineering.observer_craft",
+    "sounds": [
+      { "name": "minecraft:block.dispenser.dispense", "type": "event", "pitch": 1.08 },
+      { "name": "minecraft:block.dispenser.dispense", "type": "event", "pitch": 0.972 }
+    ]
+  },
+  "wrench_switch": {
+    "subtitle": "subtitles.quantum_engineering.wrench_switch",
+    "sounds": [
+      { "name": "quantum_engineering:wrench_switch", "pitch": 1 },
+      { "name": "quantum_engineering:wrench_switch", "pitch": 0.9 }
+    ]
+  },
+  "wrench_break": {
+    "subtitle": "subtitles.quantum_engineering.wrench_break",
+    "sounds": [
+      { "name": "quantum_engineering:wrench_break", "pitch": 1 },
+      { "name": "quantum_engineering:wrench_break", "pitch": 0.9 }
+    ]
+  },
+  "wrench_adjust": {
+    "sounds": [
+      { "name": "minecraft:entity/player/attack/weak3", "pitch": 1.08 },
+      { "name": "minecraft:entity/player/attack/weak3", "pitch": 0.972 }
+    ]
+  },
+  "b36_pipe_connect": {
+    "subtitle": "subtitles.quantum_engineering.b36_pipe_connect",
+    "sounds": [{ "name": "quantum_engineering:wrench_adjust", "type": "event" }]
+  },
+  "b36_pipe_disconnect": {
+    "subtitle": "subtitles.quantum_engineering.b36_pipe_disconnect",
+    "sounds": [{ "name": "quantum_engineering:wrench_adjust", "type": "event" }]
+  },
+  "observer_rotate": {
+    "subtitle": "subtitles.quantum_engineering.observer_rotate",
+    "sounds": [{ "name": "quantum_engineering:wrench_adjust", "type": "event" }]
+  },
+  "b36_port_mount": {
+    "subtitle": "subtitles.quantum_engineering.b36_port_mount",
+    "sounds": [
+      { "name": "minecraft:block.iron_trapdoor.close", "type": "event", "pitch": 1.35 },
+      { "name": "minecraft:block.iron_trapdoor.close", "type": "event", "pitch": 1.215 }
+    ]
+  },
+  "b36_pipe_break": {
+    "subtitle": "subtitles.quantum_engineering.b36_pipe_break",
+    "sounds": [
+      { "name": "minecraft:block.glass.break", "type": "event", "pitch": 0.6666667 },
+      { "name": "minecraft:block.glass.break", "type": "event", "pitch": 0.6 }
+    ]
+  },
+  "b36_port_break": {
+    "subtitle": "subtitles.quantum_engineering.b36_port_break",
+    "sounds": [
+      { "name": "minecraft:block.glass.break", "type": "event", "pitch": 0.6666667 },
+      { "name": "minecraft:block.glass.break", "type": "event", "pitch": 0.6 }
+    ]
+  }
+}

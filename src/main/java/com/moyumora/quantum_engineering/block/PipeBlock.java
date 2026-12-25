@@ -3,6 +3,7 @@ package com.moyumora.quantum_engineering.block;
 import com.moyumora.quantum_engineering.network.PipeNetwork;
 import com.moyumora.quantum_engineering.item.ModItems;
 import com.moyumora.quantum_engineering.registry.ModBlocks;
+import com.moyumora.quantum_engineering.registry.ModSounds;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,7 +51,7 @@ public final class PipeBlock extends Block {
     }
 
     public PipeBlock() {
-        super(Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK));
+        super(Properties.of().strength(1.5F).sound(ModSounds.PIPE).noOcclusion().pushReaction(PushReaction.BLOCK));
         BlockState state = stateDefinition.any();
         for (var face : FACES.values()) state = state.setValue(face, Face.NONE);
         registerDefaultState(state);
@@ -76,10 +78,13 @@ public final class PipeBlock extends Block {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        var pos = context.getClickedPos();
+        var level = context.getLevel();
+        var existing = level.getBlockState(pos);
         BlockState state = defaultBlockState();
         for (Direction d : Direction.values()) {
-            var neighbor = context.getLevel().getBlockState(context.getClickedPos().relative(d));
-            state = state.setValue(FACES.get(d), connection(neighbor, d));
+            var side = port(existing, d) ? Face.PORT : connection(level.getBlockState(pos.relative(d)), d);
+            state = state.setValue(FACES.get(d), side);
         }
         return state;
     }
@@ -113,11 +118,37 @@ public final class PipeBlock extends Block {
                 .contains(hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
     }
 
-    public static Direction hitSide(BlockState state, BlockPos pos, BlockHitResult hit) {
-        var point = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+    private static Direction hitPanel(BlockState state, BlockPos pos, BlockHitResult hit) {
         for (Direction d : Direction.values()) {
             if (hitsPanel(state, pos, hit, d)) return d;
         }
+        return null;
+    }
+
+    private static BlockState panelsOnly(BlockState state) {
+        var panels = ModBlocks.PORT.get().defaultBlockState();
+        for (Direction d : Direction.values()) panels = panels.setValue(PortBlock.face(d), port(state, d));
+        return panels;
+    }
+
+    /** Resolve the component for F3 and pick-block (also used by Jade), without changing the level. */
+    public static BlockState targetedState(BlockState state, HitResult target) {
+        if (state.getBlock() instanceof PipeBlock && target instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && hitPanel(state, hit.getBlockPos(), hit) != null) {
+            return panelsOnly(state);
+        }
+        return state;
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+        return new ItemStack(targetedState(state, target).getBlock());
+    }
+
+    public static Direction hitSide(BlockState state, BlockPos pos, BlockHitResult hit) {
+        var panel = hitPanel(state, pos, hit);
+        if (panel != null) return panel;
+        var point = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
         if (state.getBlock() instanceof PipeBlock) {
             for (Direction d : Direction.values()) {
                 if (state.getValue(FACES.get(d)) == Face.LINK && ARMS.get(d).bounds().inflate(0.001).contains(point)) return d;
@@ -146,14 +177,9 @@ public final class PipeBlock extends Block {
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
                                        boolean harvest, FluidState fluid) {
         if (player.getMainHandItem().is(ModItems.WRENCH.get())) {
-            var panels = ModBlocks.PORT.get().defaultBlockState();
-            boolean any = false;
             for (Direction d : Direction.values()) {
-                boolean mounted = port(state, d);
-                panels = panels.setValue(PortBlock.face(d), mounted);
-                any |= mounted;
+                if (port(state, d)) return level.setBlockAndUpdate(pos, panelsOnly(state));
             }
-            if (any) return level.setBlockAndUpdate(pos, panels);
         }
         return super.onDestroyedByPlayer(state, level, pos, player, harvest, fluid);
     }

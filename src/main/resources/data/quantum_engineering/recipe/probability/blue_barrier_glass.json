@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_observer",
+  "block": "minecraft:blue_stained_glass",
+  "left": "1/3",
+  "right": "2/3",
+  "result": {
+    "id": "quantum_engineering:blue_barrier_glass",
+    "count": 1
+  }
+}

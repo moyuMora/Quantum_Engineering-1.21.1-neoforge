@@ -1,0 +1,6 @@
+{
+  "parent": "quantum_engineering:block/barrier_glass_base",
+  "textures": {
+    "all": "quantum_engineering:block/white_barrier_glass"
+  }
+}

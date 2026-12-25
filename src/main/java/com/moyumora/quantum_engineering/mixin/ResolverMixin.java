@@ -21,6 +21,7 @@ abstract class ResolverMixin {
     private BlockState quantumEngineering$endAtPort(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         Direction face = pushDirection.getOpposite();
-        return PipeBlock.port(state, face) && toPush.contains(pos.relative(face)) ? Blocks.AIR.defaultBlockState() : state;
+        return state.getBlock() instanceof PipeBlock && PipeBlock.port(state, face) && toPush.contains(pos.relative(face))
+                ? Blocks.AIR.defaultBlockState() : state;
     }
 }

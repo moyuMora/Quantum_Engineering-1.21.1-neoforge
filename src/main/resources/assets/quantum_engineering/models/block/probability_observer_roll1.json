@@ -1,0 +1,49 @@
+{
+  "parent": "quantum_engineering:block/probability_observer",
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#up",
+          "cullface": "east",
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#east",
+          "cullface": "down",
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#down",
+          "cullface": "west",
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#west",
+          "cullface": "up",
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#north",
+          "cullface": "north",
+          "rotation": 270
+        },
+        "south": {
+          "texture": "#south",
+          "cullface": "south",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

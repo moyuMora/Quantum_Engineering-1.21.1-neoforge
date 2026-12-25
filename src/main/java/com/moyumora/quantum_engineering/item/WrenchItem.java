@@ -1,9 +1,13 @@
 package com.moyumora.quantum_engineering.item;
 
+import com.moyumora.quantum_engineering.Config;
 import com.moyumora.quantum_engineering.QuantumEngineering;
+import com.moyumora.quantum_engineering.network.PipeNetwork;
 import com.moyumora.quantum_engineering.block.PipeBlock;
 import com.moyumora.quantum_engineering.block.PortBlock;
+import com.moyumora.quantum_engineering.block.ProbabilityObserverBlock;
 import com.moyumora.quantum_engineering.block.QuantumBlockEntity;
+import com.moyumora.quantum_engineering.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,6 +17,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -85,6 +91,8 @@ public final class WrenchItem extends Item {
                 else tag.putString(MODE, next.key);
             });
             player.displayClientMessage(next.label(), true);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    ModSounds.WRENCH_SWITCH.get(), SoundSource.PLAYERS, 0.8F, 1F);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -120,21 +128,36 @@ public final class WrenchItem extends Item {
                 || hit.getType() != HitResult.Type.BLOCK || !hit.getBlockPos().equals(pos)) return;
         long now = server.getGameTime();
         if (now < NEXT_ACTION.getOrDefault(player, 0L)) return;
-        NEXT_ACTION.put(player, now + (mode == Mode.BREAK ? 6 : 4));
+        NEXT_ACTION.put(player, now + (mode == Mode.BREAK ? 2 : 4));
         BlockState state = server.getBlockState(pos);
         Direction side = PipeBlock.hitSide(state, pos, hit);
         switch (mode) {
             case POINTER -> point(server, player, hit);
             case BREAK -> {
-                if (PipeBlock.hitsPanel(state, pos, hit, side) && removePanel(server, pos, state, side, player)) return;
-                if (player instanceof ServerPlayer owner) owner.gameMode.destroyBlock(pos);
+                if (PipeBlock.hitsPanel(state, pos, hit, side) && removePanel(server, pos, state, side, player)) {
+                    if (server.getBlockState(pos) == state) return;
+                    // A face change skips the normal break event for nearby players.
+                    server.playSound(player, pos, ModSounds.PORT.getBreakSound(), SoundSource.BLOCKS,
+                            1F, ModSounds.PORT.getPitch() * 0.8F);
+                } else if (!(player instanceof ServerPlayer owner) || !owner.gameMode.destroyBlock(pos)
+                        || server.getBlockState(pos) == state) {
+                    return;
+                }
+                player.playNotifySound(ModSounds.WRENCH_BREAK.get(), SoundSource.BLOCKS, 0.85F, 1F);
             }
             case ADJUST -> {
-                if (PipeBlock.toggle(server, pos, side)) {
+                SoundEvent sound;
+                if (state.getBlock() instanceof ProbabilityObserverBlock) {
+                    if (!server.setBlockAndUpdate(pos, ProbabilityObserverBlock.adjust(state, hit.getDirection()))) return;
+                    sound = ModSounds.OBSERVER_ROTATE.get();
+                } else {
+                    if (!PipeBlock.toggle(server, pos, side)) return;
                     boolean open = !PipeBlock.closed(server.getBlockState(pos), side);
+                    sound = (open ? ModSounds.PIPE_CONNECT : ModSounds.PIPE_DISCONNECT).get();
                     player.displayClientMessage(Component.translatable("wrench.quantum_engineering."
                             + (open ? "connected" : "disconnected")), true);
                 }
+                server.playSound(null, pos, sound, SoundSource.BLOCKS, 0.6F, 1F);
             }
         }
     }
@@ -162,7 +185,17 @@ public final class WrenchItem extends Item {
             Vec3 point = start.lerp(end, i / (double) count);
             level.sendParticles(WHITE, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
-        if (level.getBlockEntity(hit.getBlockPos()) instanceof QuantumBlockEntity entity && entity.branch() != null) {
+        var pos = hit.getBlockPos();
+        var block = level.getBlockState(pos).getBlock();
+        if (block instanceof PortBlock) {
+            player.displayClientMessage(Component.translatable("message.quantum_engineering.no_pipe"), true);
+        } else if (block instanceof PipeBlock) {
+            var network = PipeNetwork.at(level, pos);
+            var message = Component.translatable("message.quantum_engineering.ports",
+                    network.portCount(), Config.MAX_PORTS_PER_NETWORK.getAsInt());
+            if (network.overLimit()) message.withStyle(ChatFormatting.RED);
+            player.displayClientMessage(message, true);
+        } else if (level.getBlockEntity(pos) instanceof QuantumBlockEntity entity && entity.branch() != null) {
             var branch = entity.branch();
             player.displayClientMessage(Component.translatable("message.quantum_engineering.probability",
                     branch.original().getBlock().getName(), branch.probability().toString()), true);

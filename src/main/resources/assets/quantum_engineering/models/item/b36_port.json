@@ -1,13 +1,9 @@
 {
-  "parent": "quantum_engineering:block/b36_port",
+  "parent": "quantum_engineering:block/b36_panel",
   "display": {
     "gui": {
       "rotation": [22, 155, 0],
-      "translation": [
-        2,
-        -2,
-        0
-      ],
+      "translation": [2.96, 2.38, 0],
       "scale": [1, 1, 1]
     }
   }

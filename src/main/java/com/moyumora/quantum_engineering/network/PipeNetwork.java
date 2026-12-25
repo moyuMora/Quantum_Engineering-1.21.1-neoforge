@@ -1,8 +1,8 @@
 package com.moyumora.quantum_engineering.network;
 
+import com.moyumora.quantum_engineering.Config;
 import com.moyumora.quantum_engineering.QuantumEngineering;
 import com.moyumora.quantum_engineering.block.PipeBlock;
-import com.moyumora.quantum_engineering.block.PortBlock;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -48,6 +48,16 @@ public final class PipeNetwork {
 
     public List<Port> ports() { return Collections.unmodifiableList(ports); }
 
+    public int portCount() { return ports.size(); }
+
+    public boolean overLimit() {
+        return portCount() > Config.MAX_PORTS_PER_NETWORK.getAsInt();
+    }
+
+    public boolean canTransfer() {
+        return !pipes.isEmpty() && !overLimit();
+    }
+
     public static PipeNetwork at(ServerLevel level, BlockPos start) {
         var index = CACHE.computeIfAbsent(level, key -> new Index());
         var cached = index.get(start);
@@ -60,13 +70,6 @@ public final class PipeNetwork {
             BlockPos pos = pending.remove();
             if (network.pipes.contains(pos)) continue;
             var state = level.getBlockState(pos);
-            if (state.getBlock() instanceof PortBlock) {
-                network.pipes.add(pos);
-                for (Direction d : Direction.values()) {
-                    if (PipeBlock.port(state, d)) network.ports.add(new Port(pos, d));
-                }
-                continue;
-            }
             if (!(state.getBlock() instanceof PipeBlock)) continue;
             network.pipes.add(pos);
             for (Direction d : Direction.values()) {

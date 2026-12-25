@@ -4,16 +4,24 @@ import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.minecraft.world.item.Items;
+import com.moyumora.quantum_engineering.Config;
 import com.moyumora.quantum_engineering.QuantumEngineering;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import com.moyumora.quantum_engineering.block.PipeBlock;
 import com.moyumora.quantum_engineering.block.QuantumBlockEntity;
 import com.moyumora.quantum_engineering.network.*;
 import com.moyumora.quantum_engineering.registry.ModBlocks;
+import com.moyumora.quantum_engineering.registry.ModSounds;
 import com.moyumora.quantum_engineering.item.ModItems;
 import com.moyumora.quantum_engineering.item.WrenchItem;
 import com.moyumora.quantum_engineering.block.PortBlock;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import java.util.function.Consumer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
@@ -25,6 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
@@ -42,10 +51,8 @@ public final class PipeTests {
         var port = pipe.withPath("b36_port");
         h.assertTrue(pipe.equals(BuiltInRegistries.BLOCK.getKey(ModBlocks.PIPE.get())), "Pipe block ID");
         h.assertTrue(pipe.equals(BuiltInRegistries.ITEM.getKey(ModBlocks.PIPE.get().asItem())), "Pipe item ID");
+        h.assertTrue(port.equals(BuiltInRegistries.BLOCK.getKey(ModBlocks.PORT.get())), "Port block ID");
         h.assertTrue(port.equals(BuiltInRegistries.ITEM.getKey(ModItems.PORT.get())), "Port item ID");
-        h.assertTrue(BuiltInRegistries.BLOCK.get(pipe.withPath("block_36")) == ModBlocks.PIPE.get(), "Old pipe");
-        h.assertTrue(BuiltInRegistries.ITEM.get(pipe.withPath("block_36")) == ModItems.PIPE.get(), "Old pipe item");
-        h.assertTrue(BuiltInRegistries.ITEM.get(pipe.withPath("block_36_port")) == ModItems.PORT.get(), "Old port");
         h.succeed();
     }
 
@@ -139,6 +146,42 @@ public final class PipeTests {
     }
 
     @GameTest(template = "empty")
+    public static void portMountSound(GameTestHelper h) {
+        var level = h.getLevel();
+        var local = new BlockPos(4, 2, 4);
+        var p = h.absolutePos(local);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PORT.get(), 4));
+        var sounds = new java.util.ArrayList<BlockPos>();
+        Consumer<PlayLevelSoundEvent.AtPosition> listen = event -> {
+            if (event.getLevel() == level && event.getSound().value() == ModSounds.PORT_MOUNT.get()) {
+                sounds.add(BlockPos.containing(event.getPosition()));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, listen);
+        try {
+            level.setBlockAndUpdate(p, pipe());
+            var hit = new BlockHitResult(p.getCenter().relative(UP, .125), UP, p, false);
+            h.useBlock(local, player, hit);
+            h.assertTrue(sounds.size() == 1 && sounds.getFirst().equals(p), "Expected one mount sound at the pipe");
+            level.setBlockAndUpdate(p.above(), Blocks.STONE.defaultBlockState());
+            h.useBlock(local, player, hit);
+            h.assertTrue(sounds.size() == 1, "Occupied face played mount sound");
+            level.setBlockAndUpdate(p, ModBlocks.PORT.get().defaultBlockState());
+            h.useBlock(local, player, hit);
+            h.assertTrue(sounds.size() == 2 && PipeBlock.port(level.getBlockState(p), UP), "Extra panel sound");
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+            level.removeBlock(p.above(), false);
+            h.useBlock(local, player, hit);
+            h.assertTrue(sounds.size() == 2 && level.getBlockState(p.above()).is(ModBlocks.PORT.get()),
+                    "Standalone placement must only use the normal block sound");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listen);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void installAndRemove(GameTestHelper h) {
         var level = h.getLevel();
         var local = new BlockPos(4, 2, 4);
@@ -179,6 +222,31 @@ public final class PipeTests {
     }
 
     @GameTest(template = "empty")
+    public static void wrenchBreakInterval(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        level.setBlockAndUpdate(p, pipe(UP));
+        var next = p.east(2);
+        level.setBlockAndUpdate(next, pipe(UP));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+        player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
+        NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+        h.assertTrue(!PipeBlock.port(level.getBlockState(p), UP), "First break failed");
+        player.moveTo(next.getX() + .5, next.getY() + 1.1, next.getZ() + .5, 0, 90);
+        h.runAfterDelay(1, () -> {
+            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, next, UP, LeftClickBlock.Action.START));
+            h.assertTrue(PipeBlock.port(level.getBlockState(next), UP), "Broke a second panel after only one tick");
+        });
+        h.runAfterDelay(2, () -> {
+            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, next, UP, LeftClickBlock.Action.START));
+            h.assertTrue(level.getBlockState(next) == pipe(), "Expected the second break after two ticks");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void wrenchKeepsPanels(GameTestHelper h) {
         var level = h.getLevel();
         var p = h.absolutePos(new BlockPos(4, 2, 4));
@@ -196,7 +264,7 @@ public final class PipeTests {
         for (Direction d : Direction.values()) {
             h.assertTrue(PipeBlock.port(result, d) == (d == WEST || d == EAST || d == DOWN), "Wrong panel on " + d);
         }
-        h.assertTrue(PipeNetwork.at(level, p).ports().size() == 3
+        h.assertTrue(PipeNetwork.at(level, p).ports().isEmpty()
                 && PipeNetwork.at(level, p.north()).ports().size() == 1, "Stale network after pipe removal");
         checkDrops(h, p, 0);
         h.succeed();
@@ -333,6 +401,194 @@ public final class PipeTests {
     }
 
     @GameTest(template = "empty")
+    public static void installPipeFromAdjacentBlock(GameTestHelper h) {
+        var level = h.getLevel();
+        var local = new BlockPos(4, 2, 4);
+        var p = h.absolutePos(local);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        level.setBlockAndUpdate(p, ModBlocks.PORT.get().defaultBlockState().setValue(PortBlock.face(SOUTH), true));
+        level.setBlockAndUpdate(p.west(), pipe(WEST));
+        level.setBlockAndUpdate(p.east(), pipe().setValue(PipeBlock.FACES.get(WEST), PipeBlock.Face.CLOSED));
+        h.assertTrue(PipeNetwork.at(level, p).ports().isEmpty(), "Standalone panels joined an adjacent pipe");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PIPE.get(), 2));
+        h.useBlock(local.west(), player, new BlockHitResult(p.west().getCenter().relative(EAST, .125), EAST, p.west(), false));
+        var state = level.getBlockState(p);
+        h.assertTrue(state.is(ModBlocks.PIPE.get()), "Cannot install pipe between two panels from adjacent pipe");
+        h.assertTrue(PipeBlock.port(state, NORTH) && PipeBlock.port(state, SOUTH), "Lost a panel");
+        h.assertTrue(state.getValue(PipeBlock.FACES.get(WEST)) == PipeBlock.Face.LINK
+                && state.getValue(PipeBlock.FACES.get(EAST)) == PipeBlock.Face.NONE, "Incorrect neighbor links");
+        h.assertTrue(PipeNetwork.at(level, p).ports().size() == 3, "Stale standalone network");
+        h.assertTrue(player.getMainHandItem().getCount() == 1, "Expected one consumed pipe");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void installPipeInEveryPanelLayout(GameTestHelper h) {
+        var level = h.getLevel();
+        var local = new BlockPos(4, 2, 4);
+        var p = h.absolutePos(local);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        for (int mask = 1; mask < 64; mask++) {
+            var panels = ModBlocks.PORT.get().defaultBlockState();
+            for (Direction d : Direction.values()) {
+                panels = panels.setValue(PortBlock.face(d), (mask & (1 << d.ordinal())) != 0);
+            }
+            level.setBlockAndUpdate(p, panels);
+            h.assertTrue(!PipeNetwork.at(level, p).canTransfer(), "Active without a pipe, mask " + mask);
+            var face = Direction.values()[Integer.numberOfTrailingZeros(mask)];
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PIPE.get()));
+            h.useBlock(local, player, new BlockHitResult(p.getCenter().relative(face, .5), face, p, false));
+            var placed = level.getBlockState(p);
+            h.assertTrue(placed.is(ModBlocks.PIPE.get()) && player.getMainHandItem().isEmpty(), "Placement mask " + mask);
+            for (Direction d : Direction.values()) {
+                h.assertTrue(PipeBlock.port(placed, d) == PipeBlock.port(panels, d), "Changed " + d + " mask " + mask);
+            }
+            h.assertTrue(PipeNetwork.at(level, p).ports().size() == Integer.bitCount(mask), "Count mask " + mask);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pickPanelOrPipe(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        var player = h.makeMockPlayer(GameType.CREATIVE);
+        for (Direction face : Direction.values()) {
+            var side = face.getAxis() == Direction.Axis.Y ? EAST : UP;
+            var state = pipe(face, face.getOpposite());
+            level.setBlockAndUpdate(p, state);
+            var front = new BlockHitResult(p.getCenter().relative(face, .5), face, p, false);
+            var back = new BlockHitResult(p.getCenter().relative(face, .375).relative(side, .25), face.getOpposite(), p, false);
+            var arm = new BlockHitResult(p.getCenter().relative(face, .25).relative(side, .125), side, p, false);
+            var core = new BlockHitResult(p.getCenter().relative(side, .125), side, p, false);
+            for (var hit : java.util.List.of(front, back, arm, core)) {
+                var expected = hit == front || hit == back ? ModItems.PORT.get() : ModItems.PIPE.get();
+                h.assertTrue(state.getCloneItemStack(hit, level, p, player).is(expected), "Wrong pick for " + hit);
+                var debug = PipeBlock.targetedState(state, hit);
+                h.assertTrue(debug.getBlock().asItem() == expected, "F3 disagrees with pick result for " + hit);
+                if (debug.is(ModBlocks.PORT.get())) {
+                    for (Direction d : Direction.values()) {
+                        h.assertTrue(debug.getValue(PortBlock.face(d)) == PipeBlock.port(state, d), "Wrong F3 face " + d);
+                    }
+                } else h.assertTrue(debug == state, "F3 changed pipe properties");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sneakPlaceBesidePanels(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "pipe_builder"));
+        player.setGameMode(GameType.CREATIVE);
+        player.setShiftKeyDown(true);
+        var panels = ModBlocks.PORT.get().defaultBlockState().setValue(PortBlock.face(SOUTH), true);
+        level.setBlockAndUpdate(p, panels);
+        level.setBlockAndUpdate(p.south(), panels);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PIPE.get()));
+        player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(p.getCenter().relative(SOUTH, .5), SOUTH, p, false));
+        h.assertTrue(level.getBlockState(p) == panels && level.getBlockState(p.south()) == pipe(NORTH, SOUTH),
+                "Sneaking must install in the adjacent panel cell");
+        h.assertTrue(player.getMainHandItem().getCount() == 1, "Consumed creative pipe");
+        h.succeed();
+    }
+
+    // Five faces on the first pipe, four on the middle pipe, five on the last.
+    private static void fullNetwork(ServerLevel level, BlockPos p) {
+        level.setBlockAndUpdate(p, pipe(WEST, UP, DOWN, NORTH, SOUTH));
+        level.setBlockAndUpdate(p.east(), pipe(UP, DOWN, NORTH, SOUTH));
+        level.setBlockAndUpdate(p.east(2), pipe(EAST, UP, DOWN, NORTH, SOUTH));
+    }
+
+    @GameTest(template = "empty")
+    public static void networkPortLimit(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        fullNetwork(level, p);
+        level.setBlockAndUpdate(p.west(), Blocks.GOLD_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(p.east(3), Blocks.OBSIDIAN.defaultBlockState());
+        var piston = p.west(2);
+        level.setBlockAndUpdate(piston, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, EAST));
+        int previous = Config.MAX_PORTS_PER_NETWORK.getAsInt();
+        try {
+            Config.MAX_PORTS_PER_NETWORK.set(13);
+            var network = PipeNetwork.at(level, p);
+            h.assertTrue(network.portCount() == 14 && network.overLimit(), "Blocked port must still count");
+            var resolver = new PistonStructureResolver(level, piston, EAST, true);
+            h.assertTrue(resolver.resolve() && !PistonTransfer.push(level, piston, resolver), "Accepted 14/13");
+            h.assertTrue(level.getBlockState(p.west()).is(Blocks.GOLD_BLOCK) && level.isEmptyBlock(p.above()), "Partial push");
+            Config.MAX_PORTS_PER_NETWORK.set(14);
+            h.assertTrue(!network.overLimit(), "Cached network ignored config change");
+            Config.MAX_PORTS_PER_NETWORK.set(13);
+            level.setBlockAndUpdate(p.east(2), pipe(UP, DOWN, NORTH, SOUTH));
+            h.assertTrue(PipeNetwork.at(level, p).portCount() == 13 && PistonTransfer.push(level, piston, resolver),
+                    "13/13 did not resume after removing one panel");
+            h.assertTrue(branch(h, p.above()).probability().equals(Fraction.ONE.divide(12)), "Missing exit at limit");
+            level.setBlockAndUpdate(p.east(2), pipe(EAST, UP, DOWN, NORTH, SOUTH));
+            h.assertTrue(!PistonTransfer.pull(level, p, WEST) && level.isEmptyBlock(p.west()), "Pulled through 14/13");
+            h.assertTrue(branch(h, p.above()).probability().equals(Fraction.ONE.divide(12)), "Changed blocked branch");
+            level.setBlockAndUpdate(p.east(2), pipe(UP, DOWN, NORTH, SOUTH));
+            h.assertTrue(PistonTransfer.pull(level, p, WEST) && level.getBlockState(p.west()).is(Blocks.GOLD_BLOCK),
+                    "Failed to merge after restoring 13/13");
+        } finally {
+            Config.MAX_PORTS_PER_NETWORK.set(previous);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void chainedNetworkPortLimit(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        level.setBlockAndUpdate(p, pipe(WEST, EAST));
+        level.setBlockAndUpdate(p.west(), Blocks.GOLD_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(p.east(), Blocks.IRON_BLOCK.defaultBlockState());
+        fullNetwork(level, p.east(2));
+        power(level, p.west(2), EAST);
+        h.runAfterDelay(6, () -> {
+            if (Config.MAX_PORTS_PER_NETWORK.getAsInt() < 14) {
+                h.assertTrue(level.getBlockState(p.west()).is(Blocks.GOLD_BLOCK)
+                        && level.getBlockState(p.east()).is(Blocks.IRON_BLOCK)
+                        && !level.getBlockState(p.west(2)).getValue(PistonBaseBlock.EXTENDED)
+                        && level.isEmptyBlock(p.east(2).above()), "Partial move into oversized downstream network");
+            } else {
+                h.assertTrue(level.getBlockState(p.east()).is(Blocks.GOLD_BLOCK), "Raised limit ignored");
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void pointerPortCount(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        fullNetwork(level, p);
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "pipe_pointer")) {
+            Component message;
+            @Override
+            public void displayClientMessage(Component text, boolean actionBar) {
+                if (actionBar) message = text;
+            }
+        };
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
+        NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+        int max = Config.MAX_PORTS_PER_NETWORK.getAsInt();
+        h.assertTrue(player.message != null && player.message.getString().contains("14/" + max), "Missing port count");
+        h.assertTrue(TextColor.fromLegacyFormat(ChatFormatting.RED).equals(player.message.getStyle().getColor())
+                == (14 > max), "Wrong warning color");
+        level.setBlockAndUpdate(p, ModBlocks.PORT.get().defaultBlockState().setValue(PortBlock.face(UP), true));
+        h.runAfterDelay(5, () -> {
+            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+            h.assertTrue(Component.translatable("message.quantum_engineering.no_pipe").equals(player.message),
+                    "Standalone panels should prompt for a pipe");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void standalonePanels(GameTestHelper h) {
         var level = h.getLevel();
         var support = new BlockPos(4, 2, 4);
@@ -346,17 +602,71 @@ public final class PipeTests {
         h.assertTrue(level.getBlockState(p).getBlock() instanceof PortBlock
                 && PipeBlock.port(level.getBlockState(p), WEST), "Missing independent panel");
         h.useBlock(support.east(), player, new BlockHitResult(p.getCenter().relative(WEST, .375), EAST, p, false));
-        h.assertTrue(PipeNetwork.at(level, p).ports().size() == 2, "Standalone pair");
+        h.assertTrue(PipeBlock.port(level.getBlockState(p), EAST) && PipeNetwork.at(level, p).ports().isEmpty(),
+                "Standalone panels must not form a network");
         level.setBlockAndUpdate(first, Blocks.IRON_BLOCK.defaultBlockState());
         power(level, first.west(), EAST);
         h.runAfterDelay(6, () -> {
-            h.assertTrue(level.getBlockState(p.east()).is(Blocks.IRON_BLOCK), "Panel pair did not transfer");
+            h.assertTrue(level.getBlockState(first).is(Blocks.IRON_BLOCK) && level.isEmptyBlock(p.east())
+                    && !level.getBlockState(first.west()).getValue(PistonBaseBlock.EXTENDED), "Bare panels accepted input");
+            h.assertTrue(!PistonTransfer.pull(level, p, EAST), "Bare panels allowed a pull");
+            level.removeBlock(first.west().below(), false);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PIPE.get()));
             h.useBlock(support.east(), player, new BlockHitResult(p.getCenter().relative(WEST, .375), EAST, p, false));
             h.assertTrue(level.getBlockState(p).is(ModBlocks.PIPE.get())
                     && PipeNetwork.at(level, p).ports().size() == 2, "Lost panels on upgrade");
+            level.setBlockAndUpdate(first.west().below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        });
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(level.getBlockState(p.east()).is(Blocks.IRON_BLOCK), "No transfer after installing a pipe");
+            level.removeBlock(first.west().below(), false);
+        });
+        h.runAfterDelay(18, () -> {
+            h.assertTrue(level.getBlockState(first).is(Blocks.IRON_BLOCK) && level.isEmptyBlock(p.east()),
+                    "No pull after installing a pipe");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void wrenchAdjustmentSounds(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 3, 4));
+        level.setBlockAndUpdate(p, pipe());
+        level.setBlockAndUpdate(p.east(), pipe().setValue(PipeBlock.FACES.get(WEST), PipeBlock.Face.LINK));
+        var sounds = new java.util.ArrayList<SoundEvent>();
+        Consumer<PlayLevelSoundEvent.AtPosition> listen = event -> {
+            if (event.getLevel() == level && BlockPos.containing(event.getPosition()).equals(p)) {
+                sounds.add(event.getSound().value());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, listen);
+        try {
+            // Use a fresh player for each action, then click twice to test the cooldown.
+            for (int step = 0; step < 4; step++) {
+                var player = h.makeMockPlayer(GameType.SURVIVAL);
+                var wrench = new ItemStack(ModItems.WRENCH.get());
+                player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+                wrench.use(level, player, InteractionHand.MAIN_HAND);
+                wrench.use(level, player, InteractionHand.MAIN_HAND);
+                if (step == 2) level.setBlockAndUpdate(p, ModBlocks.PROBABILITY.get().defaultBlockState());
+                if (step == 3) level.setBlockAndUpdate(p, pipe()); // No upper neighbor.
+                if (step == 1) {
+                    player.moveTo(p.getX() + .94, p.getY() + .5 - player.getEyeHeight(), p.getZ() + .5, 90, 0);
+                    player.setYHeadRot(90);
+                } else {
+                    player.moveTo(p.getX() + (step == 0 ? .85 : .5), p.getY() + 1.1, p.getZ() + .5, 0, 90);
+                }
+                for (int click = 0; click < 2; click++) {
+                    NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, step == 1 ? EAST : UP, LeftClickBlock.Action.START));
+                }
+            }
+            h.assertTrue(sounds.equals(java.util.List.of(ModSounds.PIPE_DISCONNECT.get(), ModSounds.PIPE_CONNECT.get(),
+                    ModSounds.OBSERVER_ROTATE.get())), "Expected one sound per successful adjustment");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listen);
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")

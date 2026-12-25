@@ -43,7 +43,7 @@ public final class WrenchRenderer extends BlockEntityWithoutLevelRenderer {
     public WrenchRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
         MeshDefinition mesh = new MeshDefinition();
-        // The four 16x16 swatches are grip, steel, brass and luminous crystal.
+        // The four 16x16 swatches are grip, steel, mint trim and luminous crystal.
         var body = CubeListBuilder.create()
                 .texOffs(16, 0).addBox(-0.6F, -5, -0.6F, 1.2F, 1.25F, 1.2F)
                 .texOffs(0, 16).addBox(-1, -3.75F, -1, 2, 0.65F, 2)
