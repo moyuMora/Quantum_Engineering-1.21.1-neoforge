@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ccc",
+    "bdb",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:stone"
+    },
+    "b": {
+      "item": "minecraft:redstone_torch"
+    },
+    "c": {
+      "item": "minecraft:redstone"
+    },
+    "d": [
+      {
+        "item": "quantum_engineering:quantum_object"
+      },
+      {
+        "item": "quantum_engineering:excited_quantum_object"
+      },
+      {
+        "item": "quantum_engineering:harmonic_excited_quantum_object"
+      },
+      {
+        "item": "quantum_engineering:atomic_excited_quantum_object"
+      }
+    ]
+  },
+  "result": {
+    "id": "quantum_engineering:remote_repeater",
+    "count": 1
+  }
+}

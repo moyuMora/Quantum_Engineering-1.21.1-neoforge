@@ -38,6 +38,7 @@ public final class WrenchRenderer extends BlockEntityWithoutLevelRenderer {
     private static final ResourceLocation METAL = ResourceLocation.withDefaultNamespace("textures/block/white_concrete.png");
     private record Edge(Vector3f midpoint, Quaternionf rotation, float scale) {}
     private final List<Edge> tetrahedron = new ArrayList<>(6);
+    private final List<Edge> rings = new ArrayList<>(72);
     private final List<Edge> octahedron = new ArrayList<>(12);
 
     public WrenchRenderer() {
@@ -91,6 +92,11 @@ public final class WrenchRenderer extends BlockEntityWithoutLevelRenderer {
         buildEdges(octahedron, new Vector3f(radius, 0, 0), new Vector3f(-radius, 0, 0),
                 new Vector3f(0, radius, 0), new Vector3f(0, -radius, 0),
                 new Vector3f(0, 0, radius), new Vector3f(0, 0, -radius));
+        for (int plane = 0; plane < 3; plane++) {
+            for (int i = 0; i < 24; i++) {
+                buildEdges(rings, ringPoint(plane, i), ringPoint(plane, i + 1));
+            }
+        }
         root.addOrReplaceChild("rod", CubeListBuilder.create().texOffs(0, 0)
                 .addBox(-0.4F, -3.6F, -0.4F, 0.8F, 7.2F, 0.8F), PartPose.ZERO);
         var baked = LayerDefinition.create(mesh, 32, 32).bakeRoot();
@@ -99,6 +105,16 @@ public final class WrenchRenderer extends BlockEntityWithoutLevelRenderer {
         edges = baked.getChild("edges");
         corners = baked.getChild("corners");
         rod = baked.getChild("rod");
+    }
+
+    private static Vector3f ringPoint(int plane, int index) {
+        double angle = Math.PI * index / 12;
+        float x = 3.7F * (float) Math.cos(angle), y = 3.7F * (float) Math.sin(angle);
+        return switch (plane) {
+            case 0 -> new Vector3f(x, y, 0);
+            case 1 -> new Vector3f(0, x, y);
+            default -> new Vector3f(y, 0, x);
+        };
     }
 
     private static void buildEdges(List<Edge> edges, Vector3f... points) {
@@ -120,7 +136,8 @@ public final class WrenchRenderer extends BlockEntityWithoutLevelRenderer {
             pose.pushPose();
             pose.translate(edge.midpoint.x, edge.midpoint.y, edge.midpoint.z);
             pose.mulPose(edge.rotation);
-            pose.scale(1, edge.scale, 1);
+            float width = frame == rings ? .56F : 1F;
+            pose.scale(width, edge.scale, width);
             rod.render(pose, metal, LightTexture.FULL_BRIGHT, overlay, color);
             pose.popPose();
         }
@@ -148,7 +165,8 @@ public final class WrenchRenderer extends BlockEntityWithoutLevelRenderer {
                 edges.render(pose, metal, LightTexture.FULL_BRIGHT, overlay, 0xFFEDF0F4);
             }
             case BREAK -> renderFrame(tetrahedron, 0xFFFF3030, pose, buffers, overlay);
-            case ADJUST -> renderFrame(octahedron, 0xFF2684FF, pose, buffers, overlay);
+            case ROTATE -> renderFrame(rings, 0xFF50FF96, pose, buffers, overlay);
+            case SWITCH -> renderFrame(octahedron, 0xFF2684FF, pose, buffers, overlay);
         }
         pose.popPose();
     }

@@ -11,17 +11,32 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-public record ProbabilityRecipe(Block block, Fraction left, Fraction right, ItemStack result)
+import java.math.BigDecimal;
+import java.math.MathContext;
+
+public record ProbabilityRecipe(Block block, Fraction left, Fraction right, ItemStack result, Item refund)
         implements Recipe<ProbabilityRecipe.Input> {
     public ProbabilityRecipe {
-        if (left.equals(Fraction.ZERO) || right.equals(Fraction.ZERO) || !left.add(right).equals(Fraction.ONE)) {
+        if (!(left.equals(Fraction.ZERO) && right.equals(Fraction.ZERO)) && (left.equals(Fraction.ZERO)
+                || right.equals(Fraction.ZERO) || !left.add(right).equals(Fraction.ONE))) {
             throw new IllegalArgumentException("Recipe probabilities must be positive and sum to one");
         }
+    }
+
+    public boolean variable() { return left.equals(Fraction.ZERO); }
+
+    public static double refundChance(Fraction weight) {
+        var smaller = weight.numerator().min(weight.denominator().subtract(weight.numerator()));
+        double p = new BigDecimal(smaller).divide(new BigDecimal(weight.denominator()),
+                MathContext.DECIMAL64).doubleValue();
+        return 1 - Math.sqrt(4 * p * (1 - p));
     }
 
     public record Input(Block block, Fraction left, Fraction right) implements RecipeInput {
@@ -34,8 +49,11 @@ public record ProbabilityRecipe(Block block, Fraction left, Fraction right, Item
 
     @Override
     public boolean matches(Input input, Level level) {
-        return block == input.block() && (left.equals(input.left()) && right.equals(input.right())
-                || left.equals(input.right()) && right.equals(input.left()));
+        if (block != input.block()) return false;
+        if (variable()) return !input.left().equals(Fraction.ZERO) && !input.right().equals(Fraction.ZERO)
+                && input.left().add(input.right()).equals(Fraction.ONE);
+        return left.equals(input.left()) && right.equals(input.right())
+                || left.equals(input.right()) && right.equals(input.left());
     }
 
     @Override public ItemStack assemble(Input input, HolderLookup.Provider registries) { return result.copy(); }
@@ -49,12 +67,20 @@ public record ProbabilityRecipe(Block block, Fraction left, Fraction right, Item
     }
 
     public static final class Serializer implements RecipeSerializer<ProbabilityRecipe> {
-        private static final Codec<Fraction> WEIGHT = Codec.STRING.xmap(Fraction::parse, Fraction::toString);
+        private static Codec<Fraction> weight(String variable) {
+            return Codec.STRING.xmap(s -> {
+                if (s.equals(variable)) return Fraction.ZERO;
+                var weight = Fraction.parse(s);
+                if (weight.equals(Fraction.ZERO)) throw new IllegalArgumentException("Zero probability");
+                return weight;
+            }, f -> f.equals(Fraction.ZERO) ? variable : f.toString());
+        }
         private static final MapCodec<ProbabilityRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 BuiltInRegistries.BLOCK.byNameCodec().fieldOf("block").forGetter(ProbabilityRecipe::block),
-                WEIGHT.fieldOf("left").forGetter(ProbabilityRecipe::left),
-                WEIGHT.fieldOf("right").forGetter(ProbabilityRecipe::right),
-                ItemStack.CODEC.fieldOf("result").forGetter(ProbabilityRecipe::result)
+                weight("p").fieldOf("left").forGetter(ProbabilityRecipe::left),
+                weight("1-p").fieldOf("right").forGetter(ProbabilityRecipe::right),
+                ItemStack.CODEC.fieldOf("result").forGetter(ProbabilityRecipe::result),
+                BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("refund", Items.AIR).forGetter(ProbabilityRecipe::refund)
         ).apply(i, ProbabilityRecipe::new));
         private static final StreamCodec<RegistryFriendlyByteBuf, ProbabilityRecipe> STREAM =
                 ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());

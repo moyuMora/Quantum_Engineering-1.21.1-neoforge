@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["aaa", "   ", "aaa"],
+  "key": {
+    "a": { "item": "quantum_engineering:b36_frame" }
+  },
+  "result": { "id": "quantum_engineering:b36_pipe", "count": 16 }
+}

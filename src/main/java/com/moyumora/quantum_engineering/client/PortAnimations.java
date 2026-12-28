@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,20 +31,19 @@ public final class PortAnimations {
     private record Motion(PortMotion data, double start) {}
     private static final List<Motion> ACTIVE = new ArrayList<>();
     // Chunk meshes are built on worker threads. Never modify the client's actual block states.
-    private static final Map<BlockPos, Motion> GROWING = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, Motion> HIDDEN = new ConcurrentHashMap<>();
     private static ClientLevel world;
-    private static final int DURATION = 2;
 
     public static boolean hidden(BlockPos pos, BlockState state) {
-        if (GROWING.isEmpty()) return false;
-        Motion motion = GROWING.get(pos);
+        if (HIDDEN.isEmpty()) return false;
+        Motion motion = HIDDEN.get(pos);
         return motion != null && (motion.data.quantum() ? state.is(ModBlocks.QUANTUM.get()) : state == motion.data.original());
     }
 
     private static void rebuild(BlockPos pos) {
         // A touching face can belong to another section, including across chunk boundaries.
-        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        Minecraft.getInstance().levelRenderer.setBlocksDirty(x, y, z, x, y, z);
+        var state = world.getBlockState(pos);
+        Minecraft.getInstance().levelRenderer.blockChanged(world, pos, state, state, Block.UPDATE_IMMEDIATE);
     }
 
     private static final class FadingVertices extends VertexConsumerWrapper {
@@ -77,7 +77,7 @@ public final class PortAnimations {
         var level = Minecraft.getInstance().level;
         if (level != world) {
             ACTIVE.clear();
-            GROWING.clear();
+            HIDDEN.clear();
             world = level;
         }
     }
@@ -87,10 +87,29 @@ public final class PortAnimations {
         if (world == null) return;
         Motion motion = new Motion(data, world.getGameTime()
                 + (double) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        // The motion packet can arrive before the server's batched chunk updates.
+        // Mask both ends of a slide, including the old mesh on the source side of a section boundary.
+        if (data.kind() == PortMotion.Kind.SLIDE) mask(data.pos().relative(data.face().getOpposite()), motion);
+        mask(data.pos(), motion);
         ACTIVE.add(motion);
-        if (!data.entering()) {
-            GROWING.put(data.pos(), motion);
-            rebuild(data.pos());
+    }
+
+    private static void mask(BlockPos pos, Motion motion) {
+        var previous = HIDDEN.put(pos, motion);
+        // In a chain an incoming block can replace one entering the next network in this same cell.
+        if (previous != null && previous.data.kind() != PortMotion.Kind.ENTER) {
+            ACTIVE.remove(previous);
+            reveal(previous);
+        }
+        rebuild(pos);
+    }
+
+    private static void reveal(Motion motion) {
+        var data = motion.data;
+        if (HIDDEN.remove(data.pos(), motion)) rebuild(data.pos());
+        if (data.kind() == PortMotion.Kind.SLIDE) {
+            var source = data.pos().relative(data.face().getOpposite());
+            if (HIDDEN.remove(source, motion)) rebuild(source);
         }
     }
 
@@ -100,8 +119,8 @@ public final class PortAnimations {
         if (world == null) return;
         ACTIVE.removeIf(motion -> {
             double age = world.getGameTime() - motion.start;
-            if (age >= -1 && age < DURATION) return false;
-            if (GROWING.remove(motion.data.pos(), motion)) rebuild(motion.data.pos());
+            if (age >= -1 && age < motion.data.duration()) return false;
+            reveal(motion);
             return true;
         });
     }
@@ -117,11 +136,10 @@ public final class PortAnimations {
         double now = world.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (Motion motion : ACTIVE) {
             var data = motion.data;
-            float t = (float) Math.clamp((now - motion.start) / DURATION, 0, 1);
-            float scale = data.entering() ? 1 - t : t;
+            float t = (float) Math.clamp((now - motion.start) / data.duration(), 0, 1);
+            float scale = data.scale(t);
             if (scale < 0.001F) continue;
-            // The face touching the panel stays fixed while the opposite face travels.
-            var center = data.pos().getCenter().relative(data.face(), (scale - 1) * 0.5).subtract(camera);
+            var center = data.center(t).subtract(camera);
             boolean solid = !data.quantum() && data.original().isSolidRender(world, data.pos());
             int light = solid ? surfaceLight(data) : LevelRenderer.getLightColor(world, data.pos());
             pose.pushPose();

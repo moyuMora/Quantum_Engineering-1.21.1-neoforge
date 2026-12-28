@@ -47,6 +47,22 @@ public final class QuantumData extends SavedData {
         return sum.equals(Fraction.ONE);
     }
 
+    public boolean transferHalf(ServerLevel level, BlockPos from, BlockPos to) {
+        if (from.equals(to) || !(level.getBlockEntity(from) instanceof QuantumBlockEntity source)
+                || !(level.getBlockEntity(to) instanceof QuantumBlockEntity target)) return false;
+        Branch a = source.branch(), b = target.branch();
+        if (a == null || b == null || !a.id().equals(b.id()) || !valid(level, from, a)
+                || !b.equals(groups.get(a.id()).get(to))) return false;
+        var half = a.probability().divide(2);
+        var reduced = a.withProbability(half);
+        var increased = b.withProbability(b.probability().add(half));
+        put(from, reduced);
+        put(to, increased);
+        source.initialize(reduced);
+        target.initialize(increased);
+        return true;
+    }
+
     public static void observe(Level world, BlockPos pos) {
         if (world instanceof ServerLevel level) collapse(level, pos, true);
     }

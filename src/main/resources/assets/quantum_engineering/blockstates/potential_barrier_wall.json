@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "quantum_engineering:block/potential_barrier_wall" },
+    "lit=true": { "model": "quantum_engineering:block/potential_barrier_wall_on" }
+  }
+}

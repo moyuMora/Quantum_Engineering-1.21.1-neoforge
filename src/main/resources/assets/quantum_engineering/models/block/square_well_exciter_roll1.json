@@ -1,0 +1,4 @@
+{
+  "parent": "quantum_engineering:block/square_well_exciter",
+  "transform": { "origin": "center", "rotation": { "z": -90 } }
+}

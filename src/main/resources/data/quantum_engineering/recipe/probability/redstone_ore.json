@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_observer",
+  "block": "minecraft:redstone_ore",
+  "left": "1/2",
+  "right": "1/2",
+  "result": {
+    "id": "minecraft:redstone",
+    "count": 6
+  }
+}

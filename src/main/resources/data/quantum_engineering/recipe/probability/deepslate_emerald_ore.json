@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_observer",
+  "block": "minecraft:deepslate_emerald_ore",
+  "left": "1/4",
+  "right": "3/4",
+  "result": {
+    "id": "minecraft:emerald",
+    "count": 3
+  }
+}

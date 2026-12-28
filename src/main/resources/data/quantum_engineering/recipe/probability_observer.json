@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "aaa",
-    "bab",
+    "bcb",
     "aaa"
   ],
   "key": {
@@ -11,7 +11,10 @@
       "item": "quantum_engineering:b36_frame"
     },
     "b": {
-      "item": "minecraft:observer"
+      "item": "minecraft:quartz"
+    },
+    "c": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

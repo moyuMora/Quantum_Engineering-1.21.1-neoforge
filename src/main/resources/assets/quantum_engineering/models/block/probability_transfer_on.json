@@ -1,0 +1,9 @@
+{
+  "parent": "quantum_engineering:block/probability_observer_on",
+  "textures": {
+    "up": "quantum_engineering:block/probability_transfer_top_on",
+    "north": "quantum_engineering:block/probability_transfer_front",
+    "east": "quantum_engineering:block/probability_transfer_source",
+    "west": "quantum_engineering:block/probability_transfer_sink"
+  }
+}

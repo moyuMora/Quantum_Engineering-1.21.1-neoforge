@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "quantum_engineering:block/roller_wood",
+    "wood": "quantum_engineering:block/roller_wood",
+    "end": "quantum_engineering:block/roller_end"
+  },
+  "elements": [
+    {"from":[3.15,0.4,4.85198],"to":[12.85,15.6,11.14802],"faces":{"up":{"texture":"#wood","uv":[0,0,16,16]},"down":{"texture":"#wood","uv":[0,0,16,16]},"east":{"texture":"#end","uv":[5,0,11,16]},"west":{"texture":"#end","uv":[5,0,11,16]}}},
+    {"from":[3.13,0.4,4.85198],"to":[12.87,15.6,11.14802],"faces":{"up":{"texture":"#wood","uv":[0,0,16,16]},"down":{"texture":"#wood","uv":[0,0,16,16]},"east":{"texture":"#end","uv":[5,0,11,16]},"west":{"texture":"#end","uv":[5,0,11,16]}},"rotation":{"origin":[8,8,8],"axis":"x","angle":-45}},
+    {"from":[3.17,0.4,4.85198],"to":[12.83,15.6,11.14802],"faces":{"up":{"texture":"#wood","uv":[0,0,16,16]},"down":{"texture":"#wood","uv":[0,0,16,16]},"east":{"texture":"#end","uv":[5,0,11,16]},"west":{"texture":"#end","uv":[5,0,11,16]}},"rotation":{"origin":[8,8,8],"axis":"x","angle":45}},
+    {"from":[3.16,4.85198,0.4],"to":[12.84,11.14802,15.6],"faces":{"north":{"texture":"#wood","uv":[0,0,16,16]},"south":{"texture":"#wood","uv":[0,0,16,16]},"east":{"texture":"#end","uv":[0,5,16,11]},"west":{"texture":"#end","uv":[0,5,16,11]}}}
+  ]
+}

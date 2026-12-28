@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "quantum_engineering:block/machine_steel",
+    "steel": "quantum_engineering:block/machine_steel",
+    "mount": "quantum_engineering:block/roller_mount",
+    "shaft": "quantum_engineering:block/machine_axle"
+  },
+  "elements": [
+    {"from":[1,0,2],"to":[3,2,14],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"}}},
+    {"from":[1,2,4],"to":[3,11,12],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#mount","uv":[0,0,16,16]},"west":{"texture":"#mount","uv":[0,0,16,16]}}},
+    {"from":[1,11,5],"to":[3,12,11],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"}}},
+    {"from":[13,0,2],"to":[15,2,14],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"}}},
+    {"from":[13,2,4],"to":[15,11,12],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#mount","uv":[0,0,16,16]},"west":{"texture":"#mount","uv":[0,0,16,16]}}},
+    {"from":[13,11,5],"to":[15,12,11],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"}}},
+    {"from":[0,6,6],"to":[16,10,10],"faces":{"up":{"texture":"#shaft","uv":[0,0,16,16]},"down":{"texture":"#shaft","uv":[0,0,16,16]},"north":{"texture":"#shaft","uv":[0,0,16,16]},"south":{"texture":"#shaft","uv":[0,0,16,16]},"east":{"texture":"#shaft","uv":[3,4,13,11]},"west":{"texture":"#shaft","uv":[3,4,13,11]}}}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_observer",
+  "block": "minecraft:lapis_ore",
+  "left": "1/2",
+  "right": "1/2",
+  "result": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 12
+  }
+}

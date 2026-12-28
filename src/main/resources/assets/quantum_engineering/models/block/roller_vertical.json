@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "quantum_engineering:block/machine_steel",
+    "steel": "quantum_engineering:block/machine_steel",
+    "mount": "quantum_engineering:block/roller_mount",
+    "shaft": "quantum_engineering:block/machine_axle"
+  },
+  "elements": [
+    {"from":[2,1,14],"to":[14,3,16],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[4,1,5],"to":[12,3,14],"faces":{"up":{"texture":"#mount","uv":[0,0,16,16]},"down":{"texture":"#mount","uv":[0,0,16,16],"rotation":180},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[5,1,4],"to":[11,3,5],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[2,13,14],"to":[14,15,16],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[4,13,5],"to":[12,15,14],"faces":{"up":{"texture":"#mount","uv":[0,0,16,16]},"down":{"texture":"#mount","uv":[0,0,16,16],"rotation":180},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[5,13,4],"to":[11,15,5],"faces":{"up":{"texture":"#steel"},"down":{"texture":"#steel"},"east":{"texture":"#steel"},"west":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[6,0,6],"to":[10,16,10],"faces":{"up":{"texture":"#shaft","uv":[3,4,13,11]},"down":{"texture":"#shaft","uv":[3,4,13,11]},"east":{"texture":"#shaft","uv":[0,0,16,16]},"west":{"texture":"#shaft","uv":[0,0,16,16]},"north":{"texture":"#shaft","uv":[0,0,16,16]},"south":{"texture":"#shaft","uv":[0,0,16,16]}}}
+  ]
+}

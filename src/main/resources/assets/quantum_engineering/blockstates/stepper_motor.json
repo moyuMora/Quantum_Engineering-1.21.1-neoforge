@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,clockwise=false": {"model":"quantum_engineering:block/stepper_motor_reverse"},
+    "facing=north,clockwise=true": {"model":"quantum_engineering:block/stepper_motor"},
+    "facing=east,clockwise=false": {"model":"quantum_engineering:block/stepper_motor_reverse","y":90},
+    "facing=east,clockwise=true": {"model":"quantum_engineering:block/stepper_motor","y":90},
+    "facing=south,clockwise=false": {"model":"quantum_engineering:block/stepper_motor_reverse","y":180},
+    "facing=south,clockwise=true": {"model":"quantum_engineering:block/stepper_motor","y":180},
+    "facing=west,clockwise=false": {"model":"quantum_engineering:block/stepper_motor_reverse","y":270},
+    "facing=west,clockwise=true": {"model":"quantum_engineering:block/stepper_motor","y":270},
+    "facing=up,clockwise=false": {"model":"quantum_engineering:block/stepper_motor_reverse","x":270},
+    "facing=up,clockwise=true": {"model":"quantum_engineering:block/stepper_motor","x":270},
+    "facing=down,clockwise=false": {"model":"quantum_engineering:block/stepper_motor_reverse","x":90},
+    "facing=down,clockwise=true": {"model":"quantum_engineering:block/stepper_motor","x":90}
+  }
+}

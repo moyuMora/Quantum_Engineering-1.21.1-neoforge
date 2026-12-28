@@ -4,6 +4,7 @@
   "textures": {
     "particle": "#main",
     "main": "quantum_engineering:block/b36_port",
+    "back": "quantum_engineering:block/b36_port_back",
     "side": "quantum_engineering:block/b36_port_side",
     "link": "quantum_engineering:block/b36_pipe_link"
   },
@@ -16,7 +17,7 @@
         "up": { "texture": "#side", "uv": [0, 0, 12, 2] },
         "down": { "texture": "#side", "uv": [0, 0, 12, 2] },
         "north": { "texture": "#main", "uv": [0, 0, 16, 16] },
-        "south": { "texture": "#main", "uv": [0, 0, 16, 16] }
+        "south": { "texture": "#back", "uv": [0, 0, 16, 16] }
       }
     },
     {

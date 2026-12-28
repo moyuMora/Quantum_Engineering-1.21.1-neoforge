@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "quantum_engineering:block/remote_repeater_top",
+    "body": "quantum_engineering:block/pulse_generator_body",
+    "top": "quantum_engineering:block/remote_repeater_top",
+    "off": "minecraft:block/redstone_torch_off",
+    "on": "minecraft:block/redstone_torch"
+  },
+  "elements": [
+    {
+      "from": [7, 2, 8],
+      "to": [9, 7, 10],
+      "faces": {
+        "up": {
+          "texture": "#off",
+          "uv": [7, 6, 9, 8]
+        },
+        "north": {
+          "texture": "#off",
+          "uv": [7, 6, 9, 11]
+        },
+        "east": {
+          "texture": "#off",
+          "uv": [7, 6, 9, 11]
+        },
+        "south": {
+          "texture": "#off",
+          "uv": [7, 6, 9, 11]
+        },
+        "west": {
+          "texture": "#off",
+          "uv": [7, 6, 9, 11]
+        }
+      }
+    }
+  ]
+}

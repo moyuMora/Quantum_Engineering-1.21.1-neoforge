@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_observer",
+  "block": "minecraft:iron_block",
+  "left": "1/2",
+  "right": "1/2",
+  "result": {
+    "id": "quantum_engineering:potential_barrier_wall",
+    "count": 4
+  }
+}

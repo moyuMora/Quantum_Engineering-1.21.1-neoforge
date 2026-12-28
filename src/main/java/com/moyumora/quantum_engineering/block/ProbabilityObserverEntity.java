@@ -1,6 +1,6 @@
 package com.moyumora.quantum_engineering.block;
 
-import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.item.QuantumObjectItem;
 import com.moyumora.quantum_engineering.menu.ProbabilityMenu;
 import com.moyumora.quantum_engineering.network.Branch;
 import com.moyumora.quantum_engineering.network.QuantumData;
@@ -20,6 +20,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,15 +55,12 @@ public final class ProbabilityObserverEntity extends BaseContainerBlockEntity {
         Branch a = branch(level, left), b = branch(level, right);
         if (a != null && b != null && QuantumData.get(level).consumePair(level, left, right, a, b)) {
             var input = new ProbabilityRecipe.Input(a.original().getBlock(), a.probability(), b.probability());
-            var result = level.getRecipeManager().getRecipeFor(ModMachines.TYPE.get(), input, level)
-                    .map(recipe -> recipe.value().assemble(input, level.registryAccess()))
-                    .orElseGet(() -> new ItemStack(ModItems.QUANTUM_OBJECT.get()));
-            var remainder = HopperBlockEntity.addItem(null, this, result, null);
-            if (!remainder.isEmpty()) {
-                var center = (level.random.nextBoolean() ? left : right).getCenter();
-                var drop = new ItemEntity(level, center.x, center.y, center.z, remainder, 0, 0, 0);
-                drop.setDefaultPickUpDelay();
-                level.addFreshEntity(drop);
+            var recipe = level.getRecipeManager().getRecipeFor(ModMachines.TYPE.get(), input, level);
+            store(level, left, right, recipe.map(r -> r.value().assemble(input, level.registryAccess()))
+                    .orElseGet(() -> QuantumObjectItem.fromPair(input.left(), input.right())));
+            if (recipe.isPresent() && recipe.get().value().refund() != Items.AIR
+                    && level.random.nextDouble() < ProbabilityRecipe.refundChance(input.left())) {
+                store(level, left, right, new ItemStack(recipe.get().value().refund()));
             }
             level.playSound(null, worldPosition, ModSounds.OBSERVER_CRAFT.get(), SoundSource.BLOCKS, 0.65F, 1F);
             return;
@@ -75,6 +73,15 @@ public final class ProbabilityObserverEntity extends BaseContainerBlockEntity {
             level.scheduleTick(worldPosition, getBlockState().getBlock(), 2);
             setChanged();
         }
+    }
+
+    private void store(ServerLevel level, BlockPos left, BlockPos right, ItemStack result) {
+        var remainder = HopperBlockEntity.addItem(null, this, result, null);
+        if (remainder.isEmpty()) return;
+        var center = (level.random.nextBoolean() ? left : right).getCenter();
+        var drop = new ItemEntity(level, center.x, center.y, center.z, remainder, 0, 0, 0);
+        drop.setDefaultPickUpDelay();
+        level.addFreshEntity(drop);
     }
 
     void finishObservations(ServerLevel level) {

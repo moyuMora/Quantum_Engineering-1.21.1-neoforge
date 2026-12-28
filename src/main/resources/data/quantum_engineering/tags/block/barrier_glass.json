@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "quantum_engineering:barrier_glass",
+    "quantum_engineering:white_barrier_glass",
+    "quantum_engineering:orange_barrier_glass",
+    "quantum_engineering:magenta_barrier_glass",
+    "quantum_engineering:light_blue_barrier_glass",
+    "quantum_engineering:yellow_barrier_glass",
+    "quantum_engineering:lime_barrier_glass",
+    "quantum_engineering:pink_barrier_glass",
+    "quantum_engineering:gray_barrier_glass",
+    "quantum_engineering:light_gray_barrier_glass",
+    "quantum_engineering:cyan_barrier_glass",
+    "quantum_engineering:purple_barrier_glass",
+    "quantum_engineering:blue_barrier_glass",
+    "quantum_engineering:brown_barrier_glass",
+    "quantum_engineering:green_barrier_glass",
+    "quantum_engineering:red_barrier_glass",
+    "quantum_engineering:black_barrier_glass"
+  ]
+}

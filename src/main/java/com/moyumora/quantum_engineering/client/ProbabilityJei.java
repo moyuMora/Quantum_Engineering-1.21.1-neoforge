@@ -75,8 +75,10 @@ public final class ProbabilityJei implements IModPlugin {
 
         @Override public void setRecipe(IRecipeLayoutBuilder builder, ProbabilityDisplay recipe, IFocusGroup focuses) {
             for (int i = 0; i < 3; i++) {
-                builder.addSlot(i == 1 ? RecipeIngredientRole.OUTPUT : RecipeIngredientRole.INPUT)
+                var slot = builder.addSlot(i == 1 ? RecipeIngredientRole.OUTPUT : RecipeIngredientRole.INPUT)
                         .setPosition(ProbabilityDisplay.itemX(i), ProbabilityDisplay.ITEM_Y).addItemStack(recipe.item(i));
+                if (i == 1 && recipe.refund()) slot.addRichTooltipCallback((view, tooltip) ->
+                        tooltip.add(Component.translatable("gui.quantum_engineering.refund")));
             }
         }
 

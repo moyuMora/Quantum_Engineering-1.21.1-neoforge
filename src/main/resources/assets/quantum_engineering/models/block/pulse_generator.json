@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "quantum_engineering:block/pulse_generator_top",
+    "body": "quantum_engineering:block/pulse_generator_body",
+    "top": "quantum_engineering:block/pulse_generator_top",
+    "off": "minecraft:block/redstone_torch_off"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0], "to": [16, 2, 16],
+      "faces": {
+        "up": { "texture": "#top", "uv": [0, 0, 16, 16] },
+        "down": { "texture": "#body", "uv": [0, 0, 16, 16], "cullface": "down" },
+        "north": { "texture": "#body", "uv": [0, 14, 16, 16], "cullface": "north" },
+        "east": { "texture": "#body", "uv": [0, 14, 16, 16], "cullface": "east" },
+        "south": { "texture": "#body", "uv": [0, 14, 16, 16], "cullface": "south" },
+        "west": { "texture": "#body", "uv": [0, 14, 16, 16], "cullface": "west" }
+      }
+    },
+    {
+      "from": [1, 2, 11], "to": [3, 7, 13],
+      "faces": {
+        "up": { "texture": "#off", "uv": [7, 6, 9, 8] },
+        "north": { "texture": "#off", "uv": [7, 6, 9, 11] },
+        "east": { "texture": "#off", "uv": [7, 6, 9, 11] },
+        "south": { "texture": "#off", "uv": [7, 6, 9, 11] },
+        "west": { "texture": "#off", "uv": [7, 6, 9, 11] }
+      }
+    }
+  ]
+}

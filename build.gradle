@@ -20,7 +20,7 @@ sourceSets.main.resources {
 
 // Development runs use the full source set. Keep GameTests out of the distribution.
 tasks.named('jar', Jar) {
-    exclude 'com/moyumora/quantum_engineering/gametest/**', "data/${mod_id}/structure/empty.nbt"
+    exclude 'com/moyumora/quantum_engineering/gametest/**', "data/${mod_id}/structure/empty*.nbt"
 }
 
 repositories {

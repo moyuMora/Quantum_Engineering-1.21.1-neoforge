@@ -1,6 +1,8 @@
 {
   "parent": "quantum_engineering:block/b36_panel",
   "display": {
+    "firstperson_righthand": {"rotation":[0,106,0],"translation":[2.3,2,0],"scale":[0.34,0.34,0.34]},
+    "firstperson_lefthand": {"rotation":[0,106,0],"translation":[2.3,2,0],"scale":[0.34,0.34,0.34]},
     "gui": {
       "rotation": [22, 155, 0],
       "translation": [2.96, 2.38, 0],

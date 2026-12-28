@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "aaa",
+    "cbc",
+    "aca"
+  ],
+  "key": {
+    "a": {
+      "item": "quantum_engineering:potential_barrier_wall"
+    },
+    "b": [
+      {
+        "item": "quantum_engineering:quantum_object"
+      },
+      {
+        "item": "quantum_engineering:excited_quantum_object"
+      },
+      {
+        "item": "quantum_engineering:harmonic_excited_quantum_object"
+      },
+      {
+        "item": "quantum_engineering:atomic_excited_quantum_object"
+      }
+    ],
+    "c": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "quantum_engineering:square_well_exciter",
+    "count": 1
+  }
+}

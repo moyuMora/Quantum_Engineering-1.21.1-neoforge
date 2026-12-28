@@ -16,7 +16,7 @@ import java.util.List;
 
 /** The built-in browser and JEI use the same synced recipes and layout. */
 public record ProbabilityDisplay(ResourceLocation id, ItemStack input, ItemStack output,
-                                 String left, String right, boolean fallback) {
+                                 String left, String right, boolean fallback, boolean refund) {
     private static final ResourceLocation SLOT = ResourceLocation.withDefaultNamespace("container/slot");
     private static final ResourceLocation CRAFTING =
             ResourceLocation.withDefaultNamespace("textures/gui/container/crafting_table.png");
@@ -31,13 +31,13 @@ public record ProbabilityDisplay(ResourceLocation id, ItemStack input, ItemStack
         for (var holder : level.getRecipeManager().getAllRecipesFor(ModMachines.TYPE.get())) {
             var r = holder.value();
             displays.add(new ProbabilityDisplay(holder.id(), new ItemStack(r.block()), r.result().copy(),
-                    r.left().toString(), r.right().toString(), false));
+                    r.variable() ? "p" : r.left().toString(), r.variable() ? "1-p" : r.right().toString(), false, r.refund() != net.minecraft.world.item.Items.AIR));
         }
         displays.sort(Comparator.comparing(ProbabilityDisplay::id));
         // This example explains the catch-all rule, but is never registered as a matching recipe.
         var half = Fraction.ONE.divide(2).toString();
         displays.add(new ProbabilityDisplay(ResourceLocation.fromNamespaceAndPath(QuantumEngineering.MODID, "fallback"),
-                new ItemStack(Blocks.STONE), new ItemStack(ModItems.QUANTUM_OBJECT.get()), half, half, true));
+                new ItemStack(Blocks.STONE), new ItemStack(ModItems.QUANTUM_OBJECT.get()), half, half, true, false));
         return displays;
     }
 
@@ -53,6 +53,10 @@ public record ProbabilityDisplay(ResourceLocation id, ItemStack input, ItemStack
             if (i == 1) continue;
             String fraction = i == 0 ? left : right;
             g.drawString(font, fraction, sx + 8 - font.width(fraction) / 2, y + 2, 0xFF404040, false);
+        }
+        if (refund) {
+            String bonus = "+ TNT?";
+            g.drawString(font, bonus, x + (WIDTH - font.width(bonus)) / 2, y + 2, 0xFF404040, false);
         }
         if (fallback) {
             var caption = Component.translatable("gui.quantum_engineering.default");

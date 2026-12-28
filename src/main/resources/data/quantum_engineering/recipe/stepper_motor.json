@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "aba",
+    "aba",
+    "cbc"
+  ],
+  "key": {
+    "a": {
+      "item": "quantum_engineering:b36_frame"
+    },
+    "b": {
+      "item": "minecraft:iron_ingot"
+    },
+    "c": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "quantum_engineering:stepper_motor",
+    "count": 1
+  }
+}

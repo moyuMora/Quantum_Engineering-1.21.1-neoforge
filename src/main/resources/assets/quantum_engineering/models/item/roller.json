@@ -1,0 +1,19 @@
+{
+  "display": {
+    "firstperson_righthand": {"rotation":[0,45,0],"translation":[0,3.2,0],"scale":[0.33,0.33,0.33]},
+    "firstperson_lefthand": {"rotation":[0,45,0],"translation":[0,3.2,0],"scale":[0.33,0.33,0.33]}
+  },
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "quantum_engineering:block/roller_wood"
+  },
+  "children": {
+    "frame": {
+      "parent": "quantum_engineering:block/roller"
+    },
+    "drum": {
+      "parent": "quantum_engineering:block/roller_drum"
+    }
+  }
+}

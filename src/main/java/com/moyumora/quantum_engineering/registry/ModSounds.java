@@ -1,6 +1,9 @@
 package com.moyumora.quantum_engineering.registry;
 
 import com.moyumora.quantum_engineering.QuantumEngineering;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.SoundType;
@@ -11,15 +14,25 @@ import java.util.function.Supplier;
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(Registries.SOUND_EVENT, QuantumEngineering.MODID);
+    public static final Supplier<SoundEvent> INTERFACE_CLICK = register("interface_click");
+    public static final Supplier<SoundEvent> WELL_EXCITE = register("square_well_excite");
+    public static final Supplier<SoundEvent> TRANSFER = register("probability_transfer");
+    public static final Supplier<SoundEvent> PULSE_SWITCH = register("pulse_generator_switch");
+    public static final Supplier<SoundEvent> REPEATER_SWITCH = register("remote_repeater_switch");
     public static final Supplier<SoundEvent> OBSERVER_CRAFT = register("observer_craft");
     public static final Supplier<SoundEvent> WRENCH_SWITCH = register("wrench_switch");
     public static final Supplier<SoundEvent> WRENCH_BREAK = register("wrench_break");
     public static final Supplier<SoundEvent> PIPE_CONNECT = register("b36_pipe_connect");
     public static final Supplier<SoundEvent> PIPE_DISCONNECT = register("b36_pipe_disconnect");
-    public static final Supplier<SoundEvent> OBSERVER_ROTATE = register("observer_rotate");
-    public static final Supplier<SoundEvent> PORT_MOUNT = register("b36_port_mount");
+    public static final Supplier<SoundEvent> WRENCH_ROTATE = register("wrench_rotate");
+    public static final Supplier<SoundEvent> ROLLER_ROTATE = register("roller_rotate");
+    public static final Supplier<SoundEvent> MOTOR_ROTATE = register("stepper_motor_rotate");
     public static final SoundType PIPE = glassBreak("b36_pipe_break");
     public static final SoundType PORT = glassBreak("b36_port_break");
+
+    public static void modeClick(Level level, BlockPos pos, SoundEvent sound, boolean firstMode) {
+        level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.3F, firstMode ? 0.55F : 0.5F);
+    }
 
     private static Supplier<SoundEvent> register(String name) {
         return SOUNDS.register(name, SoundEvent::createVariableRangeEvent);

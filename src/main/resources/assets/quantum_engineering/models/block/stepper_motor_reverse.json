@@ -1,0 +1,7 @@
+{
+  "parent": "quantum_engineering:block/stepper_motor",
+  "textures": {
+    "cap": "quantum_engineering:block/motor_reverse",
+    "arrow": "quantum_engineering:block/motor_arrow_reverse"
+  }
+}

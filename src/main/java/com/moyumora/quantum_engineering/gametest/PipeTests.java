@@ -1,50 +1,87 @@
 package com.moyumora.quantum_engineering.gametest;
 
 import com.mojang.authlib.GameProfile;
-import java.util.UUID;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.minecraft.world.item.Items;
 import com.moyumora.quantum_engineering.Config;
 import com.moyumora.quantum_engineering.QuantumEngineering;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
-import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import com.moyumora.quantum_engineering.block.PipeBlock;
+import com.moyumora.quantum_engineering.block.PortBlock;
+import com.moyumora.quantum_engineering.block.ProbabilityTransferBlock;
+import com.moyumora.quantum_engineering.block.PulseGeneratorBlock;
 import com.moyumora.quantum_engineering.block.QuantumBlockEntity;
+import com.moyumora.quantum_engineering.block.RemoteRepeaterBlock;
+import com.moyumora.quantum_engineering.block.StepperMotorBlock;
+import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.item.WrenchItem;
 import com.moyumora.quantum_engineering.network.*;
 import com.moyumora.quantum_engineering.registry.ModBlocks;
 import com.moyumora.quantum_engineering.registry.ModSounds;
-import com.moyumora.quantum_engineering.item.ModItems;
-import com.moyumora.quantum_engineering.item.WrenchItem;
-import com.moyumora.quantum_engineering.block.PortBlock;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.PlayLevelSoundEvent;
-import java.util.function.Consumer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
 import net.neoforged.neoforge.gametest.*;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+
 import static net.minecraft.core.Direction.*;
 
 @GameTestHolder(QuantumEngineering.MODID)
 @PrefixGameTestTemplate(false)
 public final class PipeTests {
+    private static void rightClick(Player player) {
+        var hit = (BlockHitResult) player.pick(player.blockInteractionRange(), 1, false);
+        player.getMainHandItem().onItemUseFirst(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+    }
+
+    @GameTest(template = "empty")
+    public static void switchMachines(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 3, 4));
+        level.setBlockAndUpdate(p.below(), Blocks.STONE.defaultBlockState());
+        for (var block : java.util.List.of(ModBlocks.PULSE_GENERATOR.get(), ModBlocks.REMOTE_REPEATER.get(),
+                ModBlocks.STEPPER_MOTOR.get(), ModBlocks.TRANSFER.get())) {
+            var state = block.defaultBlockState();
+            level.setBlockAndUpdate(p, state);
+            var player = h.makeMockPlayer(GameType.SURVIVAL);
+            var wrench = new ItemStack(ModItems.WRENCH.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+            for (int i = 0; i < 3; i++) WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+            player.moveTo(p.getX() + .2, p.getY() + 1.1, p.getZ() + .5, 0, 90);
+            rightClick(player);
+            var expected = state.is(ModBlocks.TRANSFER.get()) ? state.cycle(ProbabilityTransferBlock.REVERSED)
+                    : state.is(ModBlocks.PULSE_GENERATOR.get()) ? state.cycle(PulseGeneratorBlock.AUTOMATIC)
+                    : state.is(ModBlocks.REMOTE_REPEATER.get()) ? state.cycle(RemoteRepeaterBlock.SIDE_INPUT)
+                    : state.cycle(StepperMotorBlock.CLOCKWISE);
+            h.assertTrue(level.getBlockState(p) == expected, "Switch failed away from torch on " + block);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void registryNames(GameTestHelper h) {
         var pipe = ResourceLocation.fromNamespaceAndPath(QuantumEngineering.MODID, "b36_pipe");
@@ -154,7 +191,7 @@ public final class PipeTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PORT.get(), 4));
         var sounds = new java.util.ArrayList<BlockPos>();
         Consumer<PlayLevelSoundEvent.AtPosition> listen = event -> {
-            if (event.getLevel() == level && event.getSound().value() == ModSounds.PORT_MOUNT.get()) {
+            if (event.getLevel() == level && event.getSound().value() == ModSounds.PORT.getPlaceSound()) {
                 sounds.add(BlockPos.containing(event.getPosition()));
             }
         };
@@ -173,7 +210,7 @@ public final class PipeTests {
             level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
             level.removeBlock(p.above(), false);
             h.useBlock(local, player, hit);
-            h.assertTrue(sounds.size() == 2 && level.getBlockState(p.above()).is(ModBlocks.PORT.get()),
+            h.assertTrue(sounds.size() == 3 && sounds.getLast().equals(p.above()) && level.getBlockState(p.above()).is(ModBlocks.PORT.get()),
                     "Standalone placement must only use the normal block sound");
         } finally {
             NeoForge.EVENT_BUS.unregister(listen);
@@ -198,24 +235,29 @@ public final class PipeTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
         player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
         var wrench = player.getMainHandItem();
-        h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.POINTER, "Default mode");
+        wrench.use(level, player, InteractionHand.MAIN_HAND);
+        h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.POINTER, "Ordinary use cycled the mode");
         NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
         h.assertTrue(PipeNetwork.at(level, p).ports().size() == 6, "Pointer broke panel");
-        wrench.use(level, player, InteractionHand.MAIN_HAND);
+        WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
         h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.BREAK, "Break mode");
         h.runAfterDelay(6, () -> {
             NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+            h.assertTrue(PipeNetwork.at(level, p).ports().size() == 6, "Left click removed a panel in break mode");
+            rightClick(player);
             h.assertTrue(PipeNetwork.at(level, p).ports().size() == 5 && !PipeBlock.port(level.getBlockState(p), UP),
                     "Wrong wrench target");
             player.moveTo(p.getX() + 2, p.getY() - 1.12, p.getZ() + .5, 90, 0);
-            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, EAST, LeftClickBlock.Action.START));
+            rightClick(player);
             h.assertTrue(PipeBlock.port(level.getBlockState(p), EAST), "Cooldown failed");
             var stone = Blocks.STONE.defaultBlockState();
             h.assertTrue(wrench.getDestroySpeed(stone) == ItemStack.EMPTY.getDestroySpeed(stone)
                     && !wrench.isCorrectToolForDrops(stone), "Wrench must mine stone like a bare hand");
-            wrench.use(level, player, InteractionHand.MAIN_HAND);
-            h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.ADJUST, "Adjust mode");
-            wrench.use(level, player, InteractionHand.MAIN_HAND);
+            WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+            h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.ROTATE, "Rotate mode");
+            WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+            h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.SWITCH, "Switch mode");
+            WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
             h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.POINTER, "Cycle modes");
             h.succeed();
         });
@@ -230,17 +272,17 @@ public final class PipeTests {
         level.setBlockAndUpdate(next, pipe(UP));
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
-        player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+        WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
         player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
-        NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+        rightClick(player);
         h.assertTrue(!PipeBlock.port(level.getBlockState(p), UP), "First break failed");
         player.moveTo(next.getX() + .5, next.getY() + 1.1, next.getZ() + .5, 0, 90);
         h.runAfterDelay(1, () -> {
-            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, next, UP, LeftClickBlock.Action.START));
+            rightClick(player);
             h.assertTrue(PipeBlock.port(level.getBlockState(next), UP), "Broke a second panel after only one tick");
         });
         h.runAfterDelay(2, () -> {
-            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, next, UP, LeftClickBlock.Action.START));
+            rightClick(player);
             h.assertTrue(level.getBlockState(next) == pipe(), "Expected the second break after two ticks");
             h.succeed();
         });
@@ -256,9 +298,9 @@ public final class PipeTests {
         var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "pipe_wrench"));
         player.setGameMode(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
-        player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+        WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
         player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
-        NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+        rightClick(player);
         var result = level.getBlockState(p);
         h.assertTrue(result.is(ModBlocks.PORT.get()), "Pipe was not converted to a panel block");
         for (Direction d : Direction.values()) {
@@ -561,6 +603,33 @@ public final class PipeTests {
     }
 
     @GameTest(template = "empty")
+    public static void pointerWellLevels(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "well_pointer")) {
+            Component message;
+            @Override public void displayClientMessage(Component text, boolean actionBar) {
+                if (actionBar) message = text;
+            }
+        };
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
+        level.setBlockAndUpdate(p, ModBlocks.EXCITER.get().defaultBlockState());
+        level.setBlockAndUpdate(p.east(), ModBlocks.FRAME.get().defaultBlockState());
+        level.setBlockAndUpdate(p.east(2), ModBlocks.FRAME.get().defaultBlockState());
+        level.setBlockAndUpdate(p.east(3), ModBlocks.POTENTIAL_BARRIER_WALL.get().defaultBlockState());
+        h.runAfterDelay(3, () -> {
+            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+            h.assertTrue(player.message == null, "Pointer triggered on attack");
+            rightClick(player);
+            h.assertTrue(player.message != null && player.message.getString().contains("X")
+                    && player.message.getString().contains("2") && player.message.getSiblings().size() == 2,
+                    "Missing level information or inactive axes shown");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void pointerPortCount(GameTestHelper h) {
         var level = h.getLevel();
         var p = h.absolutePos(new BlockPos(4, 2, 4));
@@ -574,14 +643,14 @@ public final class PipeTests {
         };
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
         player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
-        NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+        rightClick(player);
         int max = Config.MAX_PORTS_PER_NETWORK.getAsInt();
         h.assertTrue(player.message != null && player.message.getString().contains("14/" + max), "Missing port count");
         h.assertTrue(TextColor.fromLegacyFormat(ChatFormatting.RED).equals(player.message.getStyle().getColor())
                 == (14 > max), "Wrong warning color");
         level.setBlockAndUpdate(p, ModBlocks.PORT.get().defaultBlockState().setValue(PortBlock.face(UP), true));
         h.runAfterDelay(5, () -> {
-            NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+            rightClick(player);
             h.assertTrue(Component.translatable("message.quantum_engineering.no_pipe").equals(player.message),
                     "Standalone panels should prompt for a pipe");
             h.succeed();
@@ -647,8 +716,9 @@ public final class PipeTests {
                 var player = h.makeMockPlayer(GameType.SURVIVAL);
                 var wrench = new ItemStack(ModItems.WRENCH.get());
                 player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
-                wrench.use(level, player, InteractionHand.MAIN_HAND);
-                wrench.use(level, player, InteractionHand.MAIN_HAND);
+                WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+                WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+                if (step != 2) WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
                 if (step == 2) level.setBlockAndUpdate(p, ModBlocks.PROBABILITY.get().defaultBlockState());
                 if (step == 3) level.setBlockAndUpdate(p, pipe()); // No upper neighbor.
                 if (step == 1) {
@@ -658,11 +728,11 @@ public final class PipeTests {
                     player.moveTo(p.getX() + (step == 0 ? .85 : .5), p.getY() + 1.1, p.getZ() + .5, 0, 90);
                 }
                 for (int click = 0; click < 2; click++) {
-                    NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, step == 1 ? EAST : UP, LeftClickBlock.Action.START));
+                    rightClick(player);
                 }
             }
             h.assertTrue(sounds.equals(java.util.List.of(ModSounds.PIPE_DISCONNECT.get(), ModSounds.PIPE_CONNECT.get(),
-                    ModSounds.OBSERVER_ROTATE.get())), "Expected one sound per successful adjustment");
+                    ModSounds.WRENCH_ROTATE.get())), "Expected one sound per successful adjustment");
         } finally {
             NeoForge.EVENT_BUS.unregister(listen);
         }

@@ -1,0 +1,6 @@
+{
+  "parent": "quantum_engineering:block/square_well_exciter",
+  "textures": {
+    "panel": "quantum_engineering:block/universal_logistics_interface"
+  }
+}

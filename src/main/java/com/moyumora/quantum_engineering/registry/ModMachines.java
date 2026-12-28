@@ -2,6 +2,7 @@ package com.moyumora.quantum_engineering.registry;
 
 import com.moyumora.quantum_engineering.QuantumEngineering;
 import com.moyumora.quantum_engineering.menu.ProbabilityMenu;
+import com.moyumora.quantum_engineering.menu.SquareWellMenu;
 import com.moyumora.quantum_engineering.recipe.ProbabilityRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
@@ -17,6 +18,8 @@ public final class ModMachines {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, QuantumEngineering.MODID);
     private static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, QuantumEngineering.MODID);
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, QuantumEngineering.MODID);
+    public static final Supplier<MenuType<SquareWellMenu>> EXCITER = MENUS.register(ModBlocks.EXCITER.getId().getPath(),
+            () -> new MenuType<>(SquareWellMenu::new, FeatureFlags.DEFAULT_FLAGS));
     public static final Supplier<MenuType<ProbabilityMenu>> MENU = MENUS.register(ID,
             () -> new MenuType<>(ProbabilityMenu::new, FeatureFlags.DEFAULT_FLAGS));
     public static final Supplier<RecipeType<ProbabilityRecipe>> TYPE = TYPES.register(ID,

@@ -1,7 +1,11 @@
 {
   "replace": false,
   "values": [
+    "quantum_engineering:universal_logistics_interface",
     "quantum_engineering:probability_observer",
-    "quantum_engineering:barrier_frame"
+    "quantum_engineering:probability_transfer",
+    "quantum_engineering:square_well_exciter",
+    "#quantum_engineering:barrier_glass",
+    "quantum_engineering:potential_barrier_wall"
   ]
 }

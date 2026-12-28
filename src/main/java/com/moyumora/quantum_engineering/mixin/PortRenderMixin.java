@@ -2,6 +2,7 @@ package com.moyumora.quantum_engineering.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.moyumora.quantum_engineering.client.PortAnimations;
+import com.moyumora.quantum_engineering.client.WellVisuals;
 import net.minecraft.client.renderer.chunk.RenderChunkRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -15,6 +16,6 @@ abstract class PortRenderMixin {
     // This changes only the renderer's view, never collision, interactions or the actual level.
     @ModifyReturnValue(method = "getBlockState", at = @At("RETURN"))
     private BlockState quantumEngineering$animatedBlock(BlockState state, BlockPos pos) {
-        return PortAnimations.hidden(pos, state) ? Blocks.AIR.defaultBlockState() : state;
+        return PortAnimations.hidden(pos, state) ? Blocks.AIR.defaultBlockState() : WellVisuals.view(pos, state);
     }
 }

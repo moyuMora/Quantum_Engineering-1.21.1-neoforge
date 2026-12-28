@@ -14,6 +14,7 @@ import com.moyumora.quantum_engineering.network.QuantumData;
 import com.moyumora.quantum_engineering.recipe.ProbabilityRecipe;
 import com.moyumora.quantum_engineering.registry.ModBlockEntities;
 import com.moyumora.quantum_engineering.registry.ModBlocks;
+import com.moyumora.quantum_engineering.registry.ModComponents;
 import com.moyumora.quantum_engineering.registry.ModMachines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,6 +36,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.UUID;
 
@@ -98,6 +100,125 @@ public final class ProbabilityTests {
             else h.assertTrue(h.getLevel().isEmptyBlock(pos), "Unexpected collapse result");
         }
         h.assertTrue(count == 1, "Expected one original in the world, got " + count);
+    }
+
+    @GameTest(template = "empty")
+    public static void probabilityTransfer(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(5, 3, 4));
+        var machine = ModBlocks.TRANSFER.get();
+        level.setBlockAndUpdate(p, machine.defaultBlockState());
+        var id = pair(level, Blocks.IRON_ORE, p.west(), p.east());
+        power(level, p);
+        var a = (QuantumBlockEntity) level.getBlockEntity(p.east());
+        var b = (QuantumBlockEntity) level.getBlockEntity(p.west());
+        h.assertTrue(a.branch().probability().equals(Fraction.parse("1/4"))
+                && b.branch().probability().equals(Fraction.parse("3/4")), "Incorrect half-transfer");
+        machine.switchMode(level, p, level.getBlockState(p));
+        h.assertTrue(a.branch().probability().equals(Fraction.parse("1/4")), "Repeated while powered");
+        level.removeBlock(p.below(), false);
+        power(level, p);
+        h.assertTrue(a.branch().probability().equals(Fraction.parse("5/8"))
+                && b.branch().probability().equals(Fraction.parse("3/8")), "Incorrect reverse transfer");
+        var restored = QuantumData.load(QuantumData.get(level).save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+        h.assertTrue(restored.valid(level, p.east(), a.branch()), "Updated weights failed to persist");
+        QuantumData.observeInPlace(level, p.east());
+        assertCleared(h, id, p.east(), p.west());
+        oneWinner(h, Blocks.IRON_ORE, p.east(), p.west());
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void transferPreservesOtherCopies(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 3, 5));
+        var block = ModBlocks.TRANSFER.get();
+        var state = block.turnWithWrench(block.defaultBlockState(), Direction.NORTH);
+        level.setBlockAndUpdate(p, state);
+        var a = ProbabilityObserverBlock.input(state, p, false);
+        var b = ProbabilityObserverBlock.input(state, p, true);
+        var branch = new Branch(UUID.randomUUID(), Blocks.STONE.defaultBlockState(), THIRD);
+        for (var site : List.of(a, b, p.east(2))) place(level, site, branch);
+        level.setBlockAndUpdate(p.north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        var data = QuantumData.get(level);
+        h.assertTrue(data.valid(level, a, branch.withProbability(Fraction.ONE.divide(6)))
+                && data.valid(level, b, branch.withProbability(HALF)) && data.valid(level, p.east(2), branch),
+                "Three-way transfer failed");
+        var separate = pair(level, Blocks.STONE, p.west(), p.west(2));
+        h.assertTrue(!data.transferHalf(level, p.west(), b), "Transferred across groups");
+        ((QuantumBlockEntity) level.getBlockEntity(p.east(2))).initialize(branch.withProbability(HALF));
+        h.assertTrue(!data.transferHalf(level, a, b), "Transferred from a corrupt group");
+        QuantumData.observeInPlace(level, b);
+        QuantumData.observeInPlace(level, p.west());
+        assertCleared(h, branch.id(), a, b, p.east(2));
+        assertCleared(h, separate, p.west(), p.west(2));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void variableTnt(GameTestHelper h) {
+        var w = h.getLevel();
+        var pos = machine(h);
+        var chest = storage(w, pos);
+        var pair = pair(w, Blocks.TNT, pos.west(), pos.east());
+        power(w, pos);
+        assertCleared(h, pair, pos.west(), pos.east());
+        h.assertTrue(chest.getItem(0).is(ModItems.DETECTOR.get()) && chest.getItem(1).isEmpty(), "Half pair refunded TNT");
+        h.assertTrue(ProbabilityRecipe.refundChance(HALF) == 0
+                && Math.abs(ProbabilityRecipe.refundChance(Fraction.parse("1/5")) - 0.2) < 0.000001,
+                "Incorrect return chance");
+        w.removeBlock(pos.below(), false);
+        // The chance rounds to exactly one, so this test never depends on a lucky roll.
+        var denominator = BigInteger.TEN.pow(40);
+        var branch = new Branch(UUID.randomUUID(), Blocks.TNT.defaultBlockState(), new Fraction(BigInteger.ONE, denominator));
+        place(w, pos.east(), branch);
+        place(w, pos.west(), branch.withProbability(new Fraction(denominator.subtract(BigInteger.ONE), denominator)));
+        power(w, pos);
+        assertCleared(h, branch.id(), pos.west(), pos.east());
+        h.assertTrue(chest.getItem(0).getCount() == 2 && chest.getItem(1).is(Items.TNT)
+                && chest.getItem(1).getCount() == 1, "Detector and TNT payout");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void oreYields(GameTestHelper h) {
+        record Ore(Block normal, Block deep, Item product, int count) {}
+        var level = h.getLevel();
+        var pos = machine(h);
+        for (var ore : List.of(
+                new Ore(Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE, Items.COAL, 2),
+                new Ore(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Items.RAW_IRON, 2),
+                new Ore(Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE, Items.RAW_GOLD, 2),
+                new Ore(Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE, Items.RAW_COPPER, 6),
+                new Ore(Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE, Items.LAPIS_LAZULI, 12),
+                new Ore(Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE, Items.REDSTONE, 6),
+                new Ore(Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE, Items.EMERALD, 2),
+                new Ore(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE, Items.DIAMOND, 2),
+                new Ore(Blocks.NETHER_GOLD_ORE, null, Items.GOLD_NUGGET, 6),
+                new Ore(Blocks.NETHER_QUARTZ_ORE, null, Items.QUARTZ, 2))) {
+            for (var block : new Block[]{ore.normal, ore.deep}) {
+                if (block == null) continue;
+                boolean deep = block == ore.deep;
+                var left = deep ? Fraction.parse("3/4") : HALF;
+                var right = deep ? Fraction.ONE.divide(4) : HALF;
+                var input = new ProbabilityRecipe.Input(block, right, left);
+                h.assertTrue(level.getRecipeManager().getRecipeFor(ModMachines.TYPE.get(), input, level).isPresent(),
+                        "Missing ore recipe " + block);
+                var branch = new Branch(UUID.randomUUID(), block.defaultBlockState(), left);
+                place(level, pos.west(), branch);
+                place(level, pos.east(), branch.withProbability(right));
+                power(level, pos);
+                var result = storage(level, pos).removeItemNoUpdate(0);
+                h.assertTrue(result.is(ore.product) && result.getCount() == (deep ? ore.count * 3 / 2 : ore.count),
+                        "Wrong output for " + block + ": " + result);
+                assertCleared(h, branch.id(), pos.west(), pos.east());
+                level.removeBlock(pos.below(), false);
+            }
+        }
+        pair(level, Blocks.DEEPSLATE_DIAMOND_ORE, pos.west(), pos.east());
+        power(level, pos);
+        h.assertTrue(storage(level, pos).getItem(0).is(ModItems.QUANTUM_OBJECT.get()), "Halves crafted deep ore");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
@@ -172,8 +293,8 @@ public final class ProbabilityTests {
             power(level, p);
             assertCleared(h, branch.id(), p.west(), p.east());
             var result = storage(level, p).getItem(0);
-            h.assertTrue(result.is(ModItems.BARRIER_FRAME.get()) && result.getCount() == 4,
-                    "Iron halves should produce four frames");
+            h.assertTrue(result.is(ModItems.POTENTIAL_BARRIER_WALL.get()) && result.getCount() == 4,
+                    "Iron halves should produce four potential barrier walls");
             h.succeed();
         });
     }
@@ -295,6 +416,27 @@ public final class ProbabilityTests {
     }
 
     @GameTest(template = "empty")
+    public static void observerStoresLesserProbability(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = machine(h);
+        var storage = storage(level, p);
+        for (boolean reverse : new boolean[]{true, false}) {
+            var id = thirds(level, Blocks.STONE, reverse ? p.east() : p.west(), reverse ? p.west() : p.east());
+            power(level, p);
+            assertCleared(h, id, p.west(), p.east());
+            level.removeBlock(p.below(), false);
+        }
+        var stack = storage.getItem(0);
+        h.assertTrue(stack.is(ModItems.QUANTUM_OBJECT.get()) && stack.getCount() == 2
+                && THIRD.equals(stack.get(ModComponents.PROBABILITY.get())), "Unordered pair must store one third");
+        pair(level, Blocks.STONE, p.west(), p.east());
+        power(level, p);
+        h.assertTrue(stack.getCount() == 2 && HALF.equals(storage.getItem(1).get(ModComponents.PROBABILITY.get())),
+                "Different probabilities stacked together");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void equalGlassDefaultsAndStacks(GameTestHelper h) {
         var level = h.getLevel();
         var p = machine(h);
@@ -312,8 +454,8 @@ public final class ProbabilityTests {
         var level = h.getLevel();
         var recipes = level.getRecipeManager();
         var frame = ModItems.FRAME.get();
-        var pattern = CraftingInput.of(3, 3, List.of(frame, frame, frame, Items.OBSERVER, frame,
-                Items.OBSERVER, frame, frame, frame).stream().map(ItemStack::new).toList());
+        var pattern = CraftingInput.of(3, 3, List.of(frame, frame, frame, Items.QUARTZ, Items.REDSTONE,
+                Items.QUARTZ, frame, frame, frame).stream().map(ItemStack::new).toList());
         var crafted = recipes.getRecipeFor(RecipeType.CRAFTING, pattern, level).orElseThrow().value()
                 .assemble(pattern, level.registryAccess());
         h.assertTrue(crafted.is(ModItems.PROBABILITY.get()) && crafted.getCount() == 1, "Machine crafting recipe");

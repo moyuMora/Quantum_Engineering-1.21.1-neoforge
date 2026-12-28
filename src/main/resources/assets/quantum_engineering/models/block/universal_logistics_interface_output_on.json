@@ -1,0 +1,6 @@
+{
+  "parent": "quantum_engineering:block/universal_logistics_interface_output",
+  "textures": {
+    "channel": "quantum_engineering:block/potential_barrier_wall_channel_active"
+  }
+}

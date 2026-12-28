@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,rotated=false": {"model":"quantum_engineering:block/roller","x":90},
+    "facing=north,rotated=true": {"model":"quantum_engineering:block/roller_vertical"},
+    "facing=east,rotated=false": {"model":"quantum_engineering:block/roller","x":90,"y":90},
+    "facing=east,rotated=true": {"model":"quantum_engineering:block/roller_vertical","y":90},
+    "facing=south,rotated=false": {"model":"quantum_engineering:block/roller","x":90,"y":180},
+    "facing=south,rotated=true": {"model":"quantum_engineering:block/roller_vertical","y":180},
+    "facing=west,rotated=false": {"model":"quantum_engineering:block/roller","x":90,"y":270},
+    "facing=west,rotated=true": {"model":"quantum_engineering:block/roller_vertical","y":270},
+    "facing=up,rotated=false": {"model":"quantum_engineering:block/roller"},
+    "facing=up,rotated=true": {"model":"quantum_engineering:block/roller","y":90},
+    "facing=down,rotated=false": {"model":"quantum_engineering:block/roller","x":180},
+    "facing=down,rotated=true": {"model":"quantum_engineering:block/roller","x":180,"y":90}
+  }
+}

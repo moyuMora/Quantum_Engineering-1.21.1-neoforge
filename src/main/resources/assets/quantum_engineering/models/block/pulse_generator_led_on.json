@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "quantum_engineering:block/pulse_generator_top",
+    "on": "minecraft:block/redstone_torch"
+  },
+  "elements": [
+    {
+      "from": [7, 2, 7], "to": [9, 2.5, 9],
+      "shade": false, "neoforge_data": { "block_light": 15, "ambient_occlusion": false },
+      "faces": {
+        "up": { "texture": "#on", "uv": [7, 6, 9, 8] },
+        "north": { "texture": "#on", "uv": [7, 6, 9, 7] },
+        "east": { "texture": "#on", "uv": [7, 6, 9, 7] },
+        "south": { "texture": "#on", "uv": [7, 6, 9, 7] },
+        "west": { "texture": "#on", "uv": [7, 6, 9, 7] }
+      }
+    }
+  ]
+}

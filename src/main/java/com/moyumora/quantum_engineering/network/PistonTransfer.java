@@ -60,7 +60,7 @@ public final class PistonTransfer {
         }
         plan.reserved.addAll(peers.keySet().stream().map(BlockEventData::pos).toList());
         boolean accepted = peers.values().stream().allMatch(plan::line)
-                && plan.routeAll()
+                && plan.routeAll(false)
                 && plan.commit();
         // Successful peers now have empty head spaces and animate in their own normal events.
         // Rejected peers must not retry separately against the same unchanged inputs.
@@ -68,12 +68,55 @@ public final class PistonTransfer {
         return accepted;
     }
 
+    /** Plan the whole shaft against the same snapshot. A roller may move its own load only.
+     * Group simultaneous inputs by network so a rejected merge cannot jam unrelated rollers. */
+    public static void roll(ServerLevel level, Map<BlockPos, Direction> loads) {
+        var step = new PistonTransfer(level);
+        Map<Set<Port>, PistonTransfer> transfers = new LinkedHashMap<>();
+        loads.forEach((pos, move) -> {
+            BlockPos next = pos.relative(move);
+            if (!step.available(pos) || !step.available(next)) return;
+            var state = level.getBlockState(pos);
+            var target = level.getBlockState(next);
+            boolean port = PipeBlock.port(target, move.getOpposite());
+            if (state.isAir() || (!target.isAir() && !port)) return;
+            boolean detector = state.getBlock() instanceof DetectorBlock;
+            if (!PistonBaseBlock.isPushable(state, level, pos, move, detector, move)) return;
+            if (detector) {
+                step.destroy.add(pos);
+            } else if (!port) {
+                if (!step.take(pos)) return;
+                var load = step.sources.get(pos);
+                if (step.place(next, load)) step.motions.add(PortMotion.slide(next, move, load));
+                else step.sources.remove(pos);
+            } else {
+                var network = PipeNetwork.at(level, next);
+                var entry = new Port(next, move.getOpposite());
+                if (!network.canTransfer() || !network.ports().contains(entry) || forbidden(state)) return;
+                var ports = Set.copyOf(network.ports());
+                var plan = transfers.computeIfAbsent(ports, ignored -> new PistonTransfer(level));
+                if (!plan.take(pos)) return;
+                if (forbidden(plan.sources.get(pos).original())) plan.sources.remove(pos);
+                else plan.enter(ports, entry);
+            }
+        });
+        for (var plan : transfers.values()) {
+            if (plan.inputs.isEmpty() || !plan.routeAll(true)
+                    || !Collections.disjoint(step.targets.keySet(), plan.targets.keySet())) continue;
+            step.sources.putAll(plan.sources);
+            step.targets.putAll(plan.targets);
+            step.motions.addAll(plan.motions);
+        }
+        step.commit();
+    }
+
     private static boolean forbidden(BlockState state) {
         return state.is(Blocks.SLIME_BLOCK) || state.is(Blocks.HONEY_BLOCK);
     }
 
     private boolean take(BlockPos pos) {
-        if (reserved.contains(pos) || sources.containsKey(pos) || destroy.contains(pos)) return false;
+        if (sources.size() >= PistonStructureResolver.MAX_PUSH_DEPTH
+                || reserved.contains(pos) || sources.containsKey(pos) || destroy.contains(pos)) return false;
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
         Branch value;
@@ -86,7 +129,7 @@ public final class PistonTransfer {
             value = new Branch(UUID.randomUUID(), state, Fraction.ONE);
         }
         sources.put(pos, value);
-        return sources.size() <= PistonStructureResolver.MAX_PUSH_DEPTH;
+        return true;
     }
 
     private boolean place(BlockPos pos, Branch value) {
@@ -96,16 +139,21 @@ public final class PistonTransfer {
 
     // Each wave contains only networks reached by real blocks from the previous wave.
     // Mark all current networks before processing exits, including sibling branches.
-    private boolean routeAll() {
+    private boolean routeAll(boolean emptyExitsOnly) {
         while (!inputs.isEmpty()) {
             var wave = new LinkedHashMap<>(inputs);
             inputs.clear();
             for (var network : wave.keySet()) visited.addAll(network);
             for (var entry : wave.entrySet()) {
-                if (!route(entry.getKey(), entry.getValue())) return false;
+                if (!route(entry.getKey(), entry.getValue(), emptyExitsOnly)) return false;
             }
         }
         return true;
+    }
+
+    private void enter(Set<Port> ports, Port entry) {
+        inputs.computeIfAbsent(ports, ignored -> new ArrayList<>()).add(entry);
+        motions.add(PortMotion.of(entry, sources.get(entry.outside()), true));
     }
 
     private boolean line(PistonStructureResolver resolver) {
@@ -123,8 +171,7 @@ public final class PistonTransfer {
                 if (!network.canTransfer()) return false;
                 var ports = Set.copyOf(network.ports());
                 if (!ports.contains(entry)) return false;
-                inputs.computeIfAbsent(ports, ignored -> new ArrayList<>()).add(entry);
-                motions.add(PortMotion.of(entry, sources.get(pos), true));
+                enter(ports, entry);
             } else if (!place(next, sources.get(pos))) return false;
         }
         return true;
@@ -145,7 +192,7 @@ public final class PistonTransfer {
         return level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos);
     }
 
-    private boolean route(Set<Port> network, List<Port> entries) {
+    private boolean route(Set<Port> network, List<Port> entries, boolean emptyExitsOnly) {
         Branch merged = merge(entries);
         if (merged == null) return false;
         List<Port> exits = new ArrayList<>();
@@ -156,8 +203,9 @@ public final class PistonTransfer {
             // Adjacent panels cannot forward a block without a real output space.
             if (PipeBlock.port(state, port.face().getOpposite())) continue;
             if (!state.isAir()) {
-                boolean crushDetector = state.getBlock() instanceof DetectorBlock;
-                if (!PistonBaseBlock.isPushable(state, level, outside, port.face(), crushDetector, port.face())) continue;
+                if (emptyExitsOnly) continue;
+                boolean crush = state.getBlock() instanceof DetectorBlock || state.is(ModBlocks.FRAME.get());
+                if (!PistonBaseBlock.isPushable(state, level, outside, port.face(), crush, port.face())) continue;
                 var chain = new PistonStructureResolver(level, port.pipe(), port.face(), true);
                 if (!chain.resolve()) {
                     if (chain.getToPush().size() >= PistonStructureResolver.MAX_PUSH_DEPTH) return false;

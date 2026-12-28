@@ -1,0 +1,6 @@
+{
+  "parent": "quantum_engineering:block/potential_barrier_wall",
+  "textures": {
+    "channel": "quantum_engineering:block/potential_barrier_wall_channel_active"
+  }
+}

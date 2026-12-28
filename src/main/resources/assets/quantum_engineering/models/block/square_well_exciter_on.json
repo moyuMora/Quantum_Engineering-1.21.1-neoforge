@@ -1,0 +1,7 @@
+{
+  "parent": "quantum_engineering:block/square_well_exciter",
+  "textures": {
+    "channel": "quantum_engineering:block/potential_barrier_wall_channel_active",
+    "panel": "quantum_engineering:block/square_well_exciter_on"
+  }
+}

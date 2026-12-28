@@ -2,7 +2,6 @@ package com.moyumora.quantum_engineering.item;
 
 import com.moyumora.quantum_engineering.block.PipeBlock;
 import com.moyumora.quantum_engineering.block.PortBlock;
-import com.moyumora.quantum_engineering.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -27,7 +26,9 @@ public final class PortItem extends BlockItem {
                 return InteractionResult.FAIL;
             }
             context.getItemInHand().consume(1, context.getPlayer());
-            level.playSound(null, pos, ModSounds.PORT_MOUNT.get(), SoundSource.BLOCKS, 0.65F, 1F);
+            var sound = getBlock().defaultBlockState().getSoundType(level, pos, context.getPlayer());
+            level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS,
+                    (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
