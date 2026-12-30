@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "quantum_engineering:block/cryogenic_metal_block"
+    }
+  }
+}

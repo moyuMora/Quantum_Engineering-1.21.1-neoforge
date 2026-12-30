@@ -40,14 +40,14 @@ public final class PulseGeneratorBlock extends DiodeBlock implements SwitchableB
 
     public PulseGeneratorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.SOUTH)
+        registerDefaultState(defaultBlockState().setValue(ModSounds.MUFFLED, false).setValue(FACING, Direction.SOUTH)
                 .setValue(AUTOMATIC, true).setValue(DELAY, 1).setValue(POWER, 0));
     }
 
     @Override public MapCodec<PulseGeneratorBlock> codec() { return CODEC; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, AUTOMATIC, DELAY, POWER);
+        builder.add(ModSounds.MUFFLED, FACING, AUTOMATIC, DELAY, POWER);
     }
 
     // As with a comparator, FACING points to the rear input. Model coordinates face north.

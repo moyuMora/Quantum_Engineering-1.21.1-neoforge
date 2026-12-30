@@ -1,14 +1,16 @@
 package com.moyumora.quantum_engineering.client;
 
 import com.moyumora.quantum_engineering.QuantumEngineering;
-import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.item.QuantumObjectItem;
 import com.moyumora.quantum_engineering.network.Fraction;
 import com.moyumora.quantum_engineering.registry.ModMachines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,7 +18,7 @@ import java.util.List;
 
 /** The built-in browser and JEI use the same synced recipes and layout. */
 public record ProbabilityDisplay(ResourceLocation id, ItemStack input, ItemStack output,
-                                 String left, String right, boolean fallback, boolean refund) {
+                                 String left, String right, boolean fallback, Item refund, boolean requireLit) {
     private static final ResourceLocation SLOT = ResourceLocation.withDefaultNamespace("container/slot");
     private static final ResourceLocation CRAFTING =
             ResourceLocation.withDefaultNamespace("textures/gui/container/crafting_table.png");
@@ -31,14 +33,29 @@ public record ProbabilityDisplay(ResourceLocation id, ItemStack input, ItemStack
         for (var holder : level.getRecipeManager().getAllRecipesFor(ModMachines.TYPE.get())) {
             var r = holder.value();
             displays.add(new ProbabilityDisplay(holder.id(), new ItemStack(r.block()), r.result().copy(),
-                    r.variable() ? "p" : r.left().toString(), r.variable() ? "1-p" : r.right().toString(), false, r.refund() != net.minecraft.world.item.Items.AIR));
+                    r.variable() ? "p" : r.left().toString(), r.variable() ? "1-p" : r.right().toString(), false,
+                    r.refund(), r.requireLit()));
         }
         displays.sort(Comparator.comparing(ProbabilityDisplay::id));
-        // This example explains the catch-all rule, but is never registered as a matching recipe.
-        var half = Fraction.ONE.divide(2).toString();
-        displays.add(new ProbabilityDisplay(ResourceLocation.fromNamespaceAndPath(QuantumEngineering.MODID, "fallback"),
-                new ItemStack(Blocks.STONE), new ItemStack(ModItems.QUANTUM_OBJECT.get()), half, half, true, false));
+        displays.add(fallbackExample());
         return displays;
+    }
+
+    // The example is shared with JEI and is never registered as a matching recipe.
+    static ProbabilityDisplay fallbackExample() {
+        var left = Fraction.ONE.divide(3);
+        var right = left.add(left);
+        return new ProbabilityDisplay(ResourceLocation.fromNamespaceAndPath(QuantumEngineering.MODID, "fallback"),
+                new ItemStack(Blocks.STONE), QuantumObjectItem.fromPair(left, right),
+                left.toString(), right.toString(), true, Items.AIR, false);
+    }
+
+    public boolean hasRefund() { return refund != Items.AIR; }
+
+    public Component hint() {
+        if (requireLit) return Component.translatable("gui.quantum_engineering.lit_input");
+        if (hasRefund()) return Component.translatable("gui.quantum_engineering.refund", refund.getDescription());
+        return Component.translatable("gui.quantum_engineering." + (fallback ? "fallback" : "swap"));
     }
 
     public void draw(GuiGraphics g, int x, int y, boolean drawItems) {
@@ -54,12 +71,9 @@ public record ProbabilityDisplay(ResourceLocation id, ItemStack input, ItemStack
             String fraction = i == 0 ? left : right;
             g.drawString(font, fraction, sx + 8 - font.width(fraction) / 2, y + 2, 0xFF404040, false);
         }
-        if (refund) {
-            String bonus = "+ TNT?";
-            g.drawString(font, bonus, x + (WIDTH - font.width(bonus)) / 2, y + 2, 0xFF404040, false);
-        }
-        if (fallback) {
-            var caption = Component.translatable("gui.quantum_engineering.default");
+        if (requireLit || fallback || hasRefund()) {
+            var caption = requireLit ? Component.translatable("gui.quantum_engineering.lit")
+                    : fallback ? Component.literal("p≠1/2") : Component.literal("+ ").append(refund.getDescription()).append("?");
             g.drawString(font, caption, x + (WIDTH - font.width(caption)) / 2, y + 2, 0xFF404040, false);
         }
         // A half-turn keeps the right arrow front-facing when the GUI culls back faces.

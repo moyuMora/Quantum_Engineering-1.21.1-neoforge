@@ -10,7 +10,6 @@ import com.moyumora.quantum_engineering.block.SquareWellExciterEntity;
 import com.moyumora.quantum_engineering.block.SwitchableBlock;
 import com.moyumora.quantum_engineering.network.PipeNetwork;
 import com.moyumora.quantum_engineering.registry.ModSounds;
-import com.moyumora.quantum_engineering.well.WellLevels;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -107,7 +106,7 @@ public final class WrenchItem extends Item {
         var level = context.getLevel();
         var pos = context.getClickedPos();
         Mode mode = mode(stack);
-        if (mode == Mode.BREAK && !ownBlock(level, pos)) return InteractionResult.PASS;
+        if (mode == Mode.BREAK && !ownBlock(level.getBlockState(pos))) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {
             var hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
             act(server, player, mode, hit);
@@ -115,22 +114,18 @@ public final class WrenchItem extends Item {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    public static boolean ownBlock(Level level, BlockPos pos) {
-        return BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getNamespace().equals(QuantumEngineering.MODID);
+    private static boolean ownBlock(BlockState state) {
+        return BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(QuantumEngineering.MODID);
     }
 
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
-        return mode(player.getMainHandItem()) == Mode.BREAK;
+        return ownBlock(state) && mode(player.getMainHandItem()) == Mode.BREAK;
     }
 
     @SubscribeEvent
     public static void leftClick(LeftClickBlock event) {
-        Player player = event.getEntity();
-        ItemStack stack = player.getMainHandItem();
-        if (!stack.is(ModItems.WRENCH.get())) return;
-        // Only vanilla mining on foreign blocks uses attack packets, driven by held use.
-        if (mode(stack) != Mode.BREAK || ownBlock(player.level(), event.getPos())) event.setCanceled(true);
+        if (event.getEntity().getMainHandItem().is(ModItems.WRENCH.get())) event.setCanceled(true);
     }
 
     private static void act(ServerLevel server, Player player, Mode mode, BlockHitResult hit) {
@@ -140,12 +135,12 @@ public final class WrenchItem extends Item {
         if (mode != Mode.POINTER && !player.mayBuild()) return;
         long now = server.getGameTime();
         if (now < NEXT_ACTION.getOrDefault(player, 0L)) return;
-        NEXT_ACTION.put(player, now + (mode == Mode.BREAK ? 2 : 4));
+        if (mode != Mode.ROTATE) NEXT_ACTION.put(player, now + (mode == Mode.BREAK ? 2 : 4));
         BlockState state = server.getBlockState(pos);
-        Direction side = PipeBlock.hitSide(state, pos, hit);
         switch (mode) {
             case POINTER -> point(server, player, hit);
             case BREAK -> {
+                Direction side = PipeBlock.hitSide(state, pos, hit);
                 if (PipeBlock.hitsPanel(state, pos, hit, side) && removePanel(server, pos, state, side, player)) {
                     if (server.getBlockState(pos) == state) return;
                     // A face change skips the normal break event for nearby players.
@@ -161,16 +156,18 @@ public final class WrenchItem extends Item {
                 if (!(state.getBlock() instanceof AdjustableBlock machine)) return;
                 var next = machine.turnWithWrench(state, hit.getDirection());
                 if (next != state && server.setBlockAndUpdate(pos, next)) {
+                    NEXT_ACTION.put(player, now + 4);
                     server.playSound(null, pos, ModSounds.WRENCH_ROTATE.get(), SoundSource.BLOCKS, 0.8F, 1F);
                 }
             }
             case SWITCH -> {
+                Direction side = PipeBlock.hitSide(state, pos, hit);
                 if (state.getBlock() instanceof SwitchableBlock machine) {
                     machine.switchMode(server, pos, state);
                 } else if (PipeBlock.toggle(server, pos, side)) {
                     boolean open = !PipeBlock.closed(server.getBlockState(pos), side);
                     server.playSound(null, pos, (open ? ModSounds.PIPE_CONNECT : ModSounds.PIPE_DISCONNECT).get(),
-                            SoundSource.BLOCKS, 0.6F, 1F);
+                            SoundSource.BLOCKS, 0.8F, 1F);
                     player.displayClientMessage(Component.translatable("wrench.quantum_engineering."
                             + (open ? "connected" : "disconnected")), true);
                 }
@@ -212,7 +209,7 @@ public final class WrenchItem extends Item {
             if (network.overLimit()) message.withStyle(ChatFormatting.RED);
             player.displayClientMessage(message, true);
         } else if (level.getBlockEntity(pos) instanceof SquareWellExciterEntity machine) {
-            player.displayClientMessage(wellInfo(machine.limits()), true);
+            player.displayClientMessage(wellInfo(machine), true);
         } else if (level.getBlockEntity(pos) instanceof QuantumBlockEntity entity && entity.branch() != null) {
             var branch = entity.branch();
             player.displayClientMessage(Component.translatable("message.quantum_engineering.probability",
@@ -220,8 +217,9 @@ public final class WrenchItem extends Item {
         }
     }
 
-    private static Component wellInfo(WellLevels limits) {
-        var message = Component.translatable("tooltip.quantum_engineering.square_well").withStyle(ChatFormatting.AQUA);
+    private static Component wellInfo(SquareWellExciterEntity machine) {
+        var limits = machine.limits();
+        var message = Component.translatable("tooltip.quantum_engineering." + machine.type().id).withStyle(ChatFormatting.AQUA);
         if (limits.dimensions() == 0) {
             return message.append("  ").append(Component.translatable("gui.quantum_engineering.unformed").withStyle(ChatFormatting.RED));
         }

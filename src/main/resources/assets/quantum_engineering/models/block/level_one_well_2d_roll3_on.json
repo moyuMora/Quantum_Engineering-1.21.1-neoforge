@@ -1,0 +1,4 @@
+{
+  "parent": "quantum_engineering:block/level_one_well_2d_on",
+  "transform": { "origin": "center", "rotation": { "z": -270 } }
+}

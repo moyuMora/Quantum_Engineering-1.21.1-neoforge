@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    { "item": "quantum_engineering:potential_barrier_wall" },
+    { "item": "minecraft:chest" }
+  ],
+  "result": { "id": "quantum_engineering:universal_logistics_interface", "count": 1 }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "quantum_engineering:block/paradox_tnt_side",
+    "top": "quantum_engineering:block/paradox_tnt_top",
+    "bottom": "quantum_engineering:block/paradox_tnt_bottom"
+  }
+}

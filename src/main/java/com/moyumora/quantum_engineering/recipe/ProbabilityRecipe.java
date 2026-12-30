@@ -17,13 +17,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
 
-public record ProbabilityRecipe(Block block, Fraction left, Fraction right, ItemStack result, Item refund)
+public record ProbabilityRecipe(Block block, Fraction left, Fraction right, ItemStack result, Item refund, boolean requireLit)
         implements Recipe<ProbabilityRecipe.Input> {
     public ProbabilityRecipe {
+        if (requireLit && !block.defaultBlockState().hasProperty(BlockStateProperties.LIT)) {
+            throw new IllegalArgumentException("require_lit needs a block with a lit property");
+        }
         if (!(left.equals(Fraction.ZERO) && right.equals(Fraction.ZERO)) && (left.equals(Fraction.ZERO)
                 || right.equals(Fraction.ZERO) || !left.add(right).equals(Fraction.ONE))) {
             throw new IllegalArgumentException("Recipe probabilities must be positive and sum to one");
@@ -39,17 +44,17 @@ public record ProbabilityRecipe(Block block, Fraction left, Fraction right, Item
         return 1 - Math.sqrt(4 * p * (1 - p));
     }
 
-    public record Input(Block block, Fraction left, Fraction right) implements RecipeInput {
+    public record Input(BlockState state, Fraction left, Fraction right) implements RecipeInput {
         @Override public int size() { return 2; }
         @Override public ItemStack getItem(int slot) {
             if (slot < 0 || slot >= size()) throw new IndexOutOfBoundsException(slot);
-            return new ItemStack(block);
+            return new ItemStack(state.getBlock());
         }
     }
 
     @Override
     public boolean matches(Input input, Level level) {
-        if (block != input.block()) return false;
+        if (!input.state().is(block) || requireLit && !input.state().getValue(BlockStateProperties.LIT)) return false;
         if (variable()) return !input.left().equals(Fraction.ZERO) && !input.right().equals(Fraction.ZERO)
                 && input.left().add(input.right()).equals(Fraction.ONE);
         return left.equals(input.left()) && right.equals(input.right())
@@ -80,7 +85,8 @@ public record ProbabilityRecipe(Block block, Fraction left, Fraction right, Item
                 weight("p").fieldOf("left").forGetter(ProbabilityRecipe::left),
                 weight("1-p").fieldOf("right").forGetter(ProbabilityRecipe::right),
                 ItemStack.CODEC.fieldOf("result").forGetter(ProbabilityRecipe::result),
-                BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("refund", Items.AIR).forGetter(ProbabilityRecipe::refund)
+                BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("refund", Items.AIR).forGetter(ProbabilityRecipe::refund),
+                Codec.BOOL.optionalFieldOf("require_lit", false).forGetter(ProbabilityRecipe::requireLit)
         ).apply(i, ProbabilityRecipe::new));
         private static final StreamCodec<RegistryFriendlyByteBuf, ProbabilityRecipe> STREAM =
                 ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());

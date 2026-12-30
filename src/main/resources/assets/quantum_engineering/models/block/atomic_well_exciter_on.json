@@ -1,0 +1,6 @@
+{
+  "parent": "quantum_engineering:block/square_well_exciter_on",
+  "textures": {
+    "panel": "quantum_engineering:block/atomic_well_exciter_on"
+  }
+}

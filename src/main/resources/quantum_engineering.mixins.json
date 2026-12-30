@@ -2,8 +2,8 @@
   "required": true,
   "package": "com.moyumora.quantum_engineering.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["WrenchMiningMixin", "PortRenderMixin", "DebugScreenOverlayMixin"],
-  "mixins": ["PistonMixin", "ResolverMixin", "LevelMixin", "ServerLevelAccess", "PistonAccess", "SignalGetterMixin"],
+  "client": ["PortRenderMixin", "DebugScreenOverlayMixin", "MachineSoundMixin"],
+  "mixins": ["PistonMixin", "ResolverMixin", "LevelMixin", "ServerLevelAccess", "PistonAccess", "SignalGetterMixin", "VibrationListenerMixin", "DispenserMixin"],
   "injectors": {
     "defaultRequire": 1
   },

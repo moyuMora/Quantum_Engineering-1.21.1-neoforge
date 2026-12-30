@@ -37,14 +37,14 @@ public final class RemoteRepeaterBlock extends DiodeBlock implements SwitchableB
 
     public RemoteRepeaterBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.SOUTH).setValue(POWERED, false)
+        registerDefaultState(defaultBlockState().setValue(ModSounds.MUFFLED, false).setValue(FACING, Direction.SOUTH).setValue(POWERED, false)
                 .setValue(POWER, 0).setValue(DELAY, 1).setValue(SIDE_INPUT, false));
     }
 
     @Override protected MapCodec<RemoteRepeaterBlock> codec() { return CODEC; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, POWERED, POWER, DELAY, SIDE_INPUT);
+        builder.add(ModSounds.MUFFLED, FACING, POWERED, POWER, DELAY, SIDE_INPUT);
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

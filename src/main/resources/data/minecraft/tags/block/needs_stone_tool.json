@@ -1,9 +1,17 @@
 {
   "replace": false,
   "values": [
+    "quantum_engineering:block_placer",
+    "quantum_engineering:level_one_well_1d",
+    "quantum_engineering:level_one_well_2d",
+    "quantum_engineering:level_one_well_3d",
+    "quantum_engineering:harmonic_well_exciter",
+    "quantum_engineering:atomic_well_exciter",
     "quantum_engineering:universal_logistics_interface",
-    "quantum_engineering:probability_observer",
+    "quantum_engineering:probability_crafter",
     "quantum_engineering:probability_transfer",
+    "quantum_engineering:random_accelerator",
+    "quantum_engineering:harvest_enchanter",
     "quantum_engineering:potential_barrier_wall",
     "#quantum_engineering:barrier_glass",
     "quantum_engineering:square_well_exciter"

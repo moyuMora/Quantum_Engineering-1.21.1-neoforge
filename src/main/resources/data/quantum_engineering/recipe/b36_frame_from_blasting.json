@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": { "item": "quantum_engineering:paradox_tnt" },
+  "result": { "id": "quantum_engineering:b36_frame", "count": 1 },
+  "experience": 0.0,
+  "cookingtime": 100
+}

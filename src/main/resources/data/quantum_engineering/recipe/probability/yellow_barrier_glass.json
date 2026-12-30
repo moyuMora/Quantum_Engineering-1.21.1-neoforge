@@ -1,5 +1,5 @@
 {
-  "type": "quantum_engineering:probability_observer",
+  "type": "quantum_engineering:probability_crafter",
   "block": "minecraft:yellow_stained_glass",
   "left": "1/3",
   "right": "2/3",

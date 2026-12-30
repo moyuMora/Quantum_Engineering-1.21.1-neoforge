@@ -10,22 +10,11 @@
     "a": {
       "item": "quantum_engineering:potential_barrier_wall"
     },
-    "b": [
-      {
-        "item": "quantum_engineering:quantum_object"
-      },
-      {
-        "item": "quantum_engineering:excited_quantum_object"
-      },
-      {
-        "item": "quantum_engineering:harmonic_excited_quantum_object"
-      },
-      {
-        "item": "quantum_engineering:atomic_excited_quantum_object"
-      }
-    ],
+    "b": {
+      "tag": "quantum_engineering:quantum_objects"
+    },
     "c": {
-      "item": "minecraft:iron_ingot"
+      "item": "quantum_engineering:b36_frame"
     }
   },
   "result": {

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "quantum_engineering:item/raw_cryogenic_metal"
+  }
+}

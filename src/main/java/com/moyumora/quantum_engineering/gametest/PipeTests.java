@@ -59,6 +59,33 @@ public final class PipeTests {
     }
 
     @GameTest(template = "empty")
+    public static void rotationCooldown(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 3, 4));
+        var motor = ModBlocks.STEPPER_MOTOR.get().defaultBlockState().setValue(StepperMotorBlock.FACING, NORTH);
+        level.setBlockAndUpdate(pos, motor);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+        WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+        WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+        player.moveTo(pos.getX() + .5, pos.getY() - 1.12, pos.getZ() - 2, 0, 0);
+        rightClick(player);
+        h.assertTrue(level.getBlockState(pos) == motor, "Turned around the motor shaft");
+        player.moveTo(pos.getX() + .5, pos.getY() + 1.1, pos.getZ() + .5, 0, 90);
+        rightClick(player);
+        var turned = motor.setValue(StepperMotorBlock.FACING, WEST);
+        h.assertTrue(level.getBlockState(pos) == turned, "Axial no-op blocked the next valid turn");
+        rightClick(player);
+        h.assertTrue(level.getBlockState(pos) == turned, "Successful turn ignored cooldown");
+        h.runAfterDelay(5, () -> {
+            rightClick(player);
+            h.assertTrue(level.getBlockState(pos) == motor.setValue(StepperMotorBlock.FACING, SOUTH),
+                    "Could not turn again after cooldown");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void switchMachines(GameTestHelper h) {
         var level = h.getLevel();
         var p = h.absolutePos(new BlockPos(4, 3, 4));
@@ -250,9 +277,6 @@ public final class PipeTests {
             player.moveTo(p.getX() + 2, p.getY() - 1.12, p.getZ() + .5, 90, 0);
             rightClick(player);
             h.assertTrue(PipeBlock.port(level.getBlockState(p), EAST), "Cooldown failed");
-            var stone = Blocks.STONE.defaultBlockState();
-            h.assertTrue(wrench.getDestroySpeed(stone) == ItemStack.EMPTY.getDestroySpeed(stone)
-                    && !wrench.isCorrectToolForDrops(stone), "Wrench must mine stone like a bare hand");
             WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
             h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.ROTATE, "Rotate mode");
             WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
@@ -261,6 +285,31 @@ public final class PipeTests {
             h.assertTrue(WrenchItem.mode(wrench) == WrenchItem.Mode.POINTER, "Cycle modes");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void wrenchBreakTargets(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 2, 4));
+        for (var mode : java.util.List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+            var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "wrench_target"));
+            player.setGameMode(mode);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WRENCH.get()));
+            WrenchItem.cycle(player, InteractionHand.MAIN_HAND);
+            player.moveTo(p.getX() + .5, p.getY() + 1.1, p.getZ() + .5, 0, 90);
+            for (var block : java.util.List.of(Blocks.STONE, Blocks.GLASS, Blocks.TNT)) {
+                level.setBlockAndUpdate(p, block.defaultBlockState());
+                var attack = NeoForge.EVENT_BUS.post(new LeftClickBlock(player, p, UP, LeftClickBlock.Action.START));
+                h.assertTrue(attack.isCanceled() && !player.gameMode.destroyBlock(p), "Vanilla mining allowed " + block);
+                rightClick(player);
+                rightClick(player);
+                h.assertTrue(level.getBlockState(p).is(block), "Wrench broke " + block + " in " + mode);
+            }
+            level.setBlockAndUpdate(p, pipe());
+            rightClick(player);
+            h.assertTrue(level.isEmptyBlock(p), "Wrench failed to break a mod block in " + mode);
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")

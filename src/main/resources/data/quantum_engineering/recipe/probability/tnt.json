@@ -1,8 +1,8 @@
 {
-  "type": "quantum_engineering:probability_observer",
+  "type": "quantum_engineering:probability_crafter",
   "block": "minecraft:tnt",
   "left": "p",
   "right": "1-p",
-  "result": { "id": "quantum_engineering:b36_detector" },
+  "result": { "id": "quantum_engineering:paradox_tnt" },
   "refund": "minecraft:tnt"
 }

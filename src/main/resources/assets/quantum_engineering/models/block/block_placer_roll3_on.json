@@ -1,0 +1,4 @@
+{
+  "parent": "quantum_engineering:block/block_placer_roll3",
+  "textures": { "up": "quantum_engineering:block/block_placer_top_on" }
+}

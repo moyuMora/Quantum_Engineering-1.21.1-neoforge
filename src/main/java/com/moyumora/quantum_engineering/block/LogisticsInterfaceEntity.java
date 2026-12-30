@@ -2,11 +2,8 @@ package com.moyumora.quantum_engineering.block;
 
 import com.moyumora.quantum_engineering.item.QuantumObjectItem;
 import com.moyumora.quantum_engineering.registry.ModBlockEntities;
-import com.moyumora.quantum_engineering.registry.ModComponents;
-import com.moyumora.quantum_engineering.registry.ModBlocks;
+import com.moyumora.quantum_engineering.menu.SquareWellMenu;
 import com.moyumora.quantum_engineering.well.WellIndex;
-import com.moyumora.quantum_engineering.well.WellLevels;
-import com.moyumora.quantum_engineering.well.WellType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -27,29 +24,32 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 public final class LogisticsInterfaceEntity extends BaseContainerBlockEntity implements WorldlyContainer {
     private static final int[] NO_SLOTS = {};
     private NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
     private final InvWrapper buffer = new InvWrapper(this);
-    private boolean filtered;
-    private WellType type;
-    private WellLevels levels = WellLevels.NONE;
+    private final NonNullList<ItemStack> marks = NonNullList.withSize(9, ItemStack.EMPTY);
+    private boolean matchNbt;
     private long nextTransfer;
 
     public LogisticsInterfaceEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.INTERFACE.get(), pos, state);
     }
 
-    @Override protected Component getDefaultName() { return ModBlocks.EXCITER.get().getName(); }
+    @Override protected Component getDefaultName() { return getBlockState().getBlock().getName(); }
     @Override public int getContainerSize() { return 9; }
     @Override protected NonNullList<ItemStack> getItems() { return items; }
     @Override protected void setItems(NonNullList<ItemStack> value) { items = value; }
     @Override protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
         var machine = WellIndex.owner((ServerLevel) level, this);
-        return machine != null && machine.canOpen(inventory.player) ? machine.menu(id, inventory, this) : null;
+        if (machine == null) return new SquareWellMenu(id, inventory, this);
+        return machine.canOpen(inventory.player) ? machine.menu(id, inventory, this) : null;
+    }
+
+    public boolean hasController() {
+        return level instanceof ServerLevel server && WellIndex.owner(server, this) != null;
     }
 
     // External transfer is driven by the panel itself, never by a hopper on its back.
@@ -59,22 +59,32 @@ public final class LogisticsInterfaceEntity extends BaseContainerBlockEntity imp
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.getItem() instanceof QuantumObjectItem; }
 
     public boolean output() { return getBlockState().getValue(LogisticsInterfaceBlock.OUTPUT); }
-    public boolean filtered() { return filtered; }
-    public WellType type() { return type; }
-    public WellLevels levels() { return levels; }
+    public boolean filtered() {
+        for (var mark : marks) if (!mark.isEmpty()) return true;
+        return false;
+    }
 
-    public void configure(boolean enabled, WellType type, WellLevels levels) {
-        this.filtered = enabled;
-        this.type = type;
-        this.levels = type == null ? WellLevels.NONE : levels;
+    public boolean matchNbt() { return matchNbt; }
+    public void setMatchNbt(boolean exact) {
+        matchNbt = exact;
+        setChanged();
+    }
+
+    public ItemStack mark(int slot) { return marks.get(slot); }
+    public void setMark(int slot, ItemStack stack) {
+        marks.set(slot, stack.copyWithCount(1));
         setChanged();
     }
 
     public boolean accepts(ItemStack stack) {
-        if (!(stack.getItem() instanceof QuantumObjectItem item)) return false;
-        if (!filtered) return true;
-        if (type != item.type()) return false;
-        return type == null || levels.equals(WellLevels.NONE) || levels.equals(stack.get(ModComponents.levels(type)));
+        if (!(stack.getItem() instanceof QuantumObjectItem)) return false;
+        boolean empty = true;
+        for (var mark : marks) {
+            if (mark.isEmpty()) continue;
+            empty = false;
+            if (matchNbt ? ItemStack.isSameItemSameComponents(mark, stack) : ItemStack.isSameItem(mark, stack)) return true;
+        }
+        return empty;
     }
 
     private static int space(IItemHandler dest, ItemStack stack) {
@@ -82,10 +92,10 @@ public final class LogisticsInterfaceEntity extends BaseContainerBlockEntity imp
     }
 
     // Move up to a stack of one exact item (including its data components) in slot order.
-    private boolean move(IItemHandler source, int start, IItemHandler dest, Predicate<ItemStack> allowed) {
+    private boolean move(IItemHandler source, IItemHandler dest, Predicate<ItemStack> allowed) {
         ItemStack chosen = ItemStack.EMPTY;
         int remaining = 64;
-        for (int slot = start; slot < source.getSlots() && remaining > 0; slot++) {
+        for (int slot = 0; slot < source.getSlots() && remaining > 0; slot++) {
             var stored = source.getStackInSlot(slot);
             if (stored.isEmpty() || !allowed.test(stored)
                     || !chosen.isEmpty() && !ItemStack.isSameItemSameComponents(chosen, stored)) continue;
@@ -115,10 +125,15 @@ public final class LogisticsInterfaceEntity extends BaseContainerBlockEntity imp
         return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face.getOpposite());
     }
 
-    public void pull(long now) {
+    // One physical interface owns one cooldown, regardless of how many wells use it.
+    public void transfer(long now) {
         if (now < nextTransfer) return;
+        boolean exporting = output();
+        if (exporting && isEmpty()) return;
         var external = outside();
-        if (external != null && move(external, 0, buffer, this::accepts)) {
+        if (external == null) return;
+        boolean moved = exporting ? move(buffer, external, stack -> true) : move(external, buffer, this::accepts);
+        if (moved) {
             nextTransfer = now + 20;
             setChanged();
         }
@@ -126,39 +141,16 @@ public final class LogisticsInterfaceEntity extends BaseContainerBlockEntity imp
 
     @Override public void setChanged() {
         super.setChanged();
-        if (level instanceof ServerLevel server && !output()) WellIndex.inputChanged(server, worldPosition);
-    }
-
-    public void push(long now) {
-        if (now < nextTransfer || isEmpty()) return;
-        var external = outside();
-        if (external != null && move(buffer, 0, external, this::accepts)) {
-            nextTransfer = now + 20;
-            setChanged();
-        }
-    }
-
-    public static void route(ServerLevel level, IItemHandler machine, List<LogisticsInterfaceEntity> outputs) {
-        if (outputs.isEmpty()) return;
-        for (int i = 9; i < 18; i++) {
-            var stack = machine.getStackInSlot(i);
-            if (stack.isEmpty()) continue;
-            boolean priority = outputs.stream().anyMatch(port -> port.filtered && port.accepts(stack));
-            var candidates = outputs.stream().filter(port -> port.filtered == priority && port.accepts(stack)
-                    && space(port.buffer, stack) > 0).toList();
-            if (candidates.isEmpty()) continue;
-            var target = candidates.get(priority && candidates.size() > 1 ? level.random.nextInt(candidates.size()) : 0);
-            var sample = stack.copyWithCount(1);
-            target.move(machine, i, target.buffer, item -> ItemStack.isSameItemSameComponents(sample, item));
-        }
+        if (level instanceof ServerLevel server) WellIndex.inventoryChanged(server, worldPosition);
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
-        tag.putBoolean("Filtered", filtered);
-        if (type != null) tag.putString("Well", type.id);
-        tag.putIntArray("Filter", new int[]{levels.x(), levels.y(), levels.z()});
+        var whitelist = new CompoundTag();
+        ContainerHelper.saveAllItems(whitelist, marks, registries);
+        tag.put("Whitelist", whitelist);
+        tag.putBoolean("MatchNBT", matchNbt);
         tag.putLong("NextTransfer", nextTransfer);
     }
 
@@ -166,11 +158,9 @@ public final class LogisticsInterfaceEntity extends BaseContainerBlockEntity imp
         super.loadAdditional(tag, registries);
         items = NonNullList.withSize(9, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
-        filtered = tag.getBoolean("Filtered");
-        type = null;
-        for (var value : WellType.values()) if (value.id.equals(tag.getString("Well"))) type = value;
-        var f = tag.getIntArray("Filter");
-        levels = type != null && f.length == 3 ? new WellLevels(f[0], f[1], f[2]) : WellLevels.NONE;
+        marks.clear();
+        ContainerHelper.loadAllItems(tag.getCompound("Whitelist"), marks, registries);
+        matchNbt = tag.getBoolean("MatchNBT");
         nextTransfer = tag.getLong("NextTransfer");
     }
 }

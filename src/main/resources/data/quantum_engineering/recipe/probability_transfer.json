@@ -11,7 +11,7 @@
       "item": "quantum_engineering:b36_frame"
     },
     "b": {
-      "item": "minecraft:ender_pearl"
+      "tag": "quantum_engineering:quantum_objects"
     },
     "c": {
       "item": "minecraft:redstone"

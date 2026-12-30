@@ -20,6 +20,11 @@ public final class QuantumData extends SavedData {
                 "quantum_engineering_branches");
     }
 
+    void register(ServerLevel level, BlockPos pos, Branch branch) {
+        put(pos, branch);
+        ((QuantumBlockEntity) level.getBlockEntity(pos)).initialize(branch);
+    }
+
     public void put(BlockPos pos, Branch branch) {
         groups.computeIfAbsent(branch.id(), id -> new LinkedHashMap<>()).put(pos.immutable(), branch);
         setDirty();

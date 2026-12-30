@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "quantum_engineering:item/silencing_tape" }
+}

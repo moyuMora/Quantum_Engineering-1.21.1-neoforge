@@ -1,9 +1,0 @@
-{
-  "parent": "quantum_engineering:block/probability_observer_roll1",
-  "textures": {
-    "up": "quantum_engineering:block/probability_observer_top_on",
-    "north": "quantum_engineering:block/probability_observer_front_on",
-    "east": "quantum_engineering:block/probability_observer_face_on",
-    "west": "quantum_engineering:block/probability_observer_face_on"
-  }
-}

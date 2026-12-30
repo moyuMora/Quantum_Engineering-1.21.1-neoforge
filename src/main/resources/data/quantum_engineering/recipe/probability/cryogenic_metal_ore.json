@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_crafter",
+  "block": "quantum_engineering:cryogenic_metal_ore",
+  "left": "1/2",
+  "right": "1/2",
+  "result": {
+    "id": "quantum_engineering:raw_cryogenic_metal",
+    "count": 2
+  }
+}

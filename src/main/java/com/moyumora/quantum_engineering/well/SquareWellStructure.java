@@ -2,6 +2,10 @@ package com.moyumora.quantum_engineering.well;
 
 import com.moyumora.quantum_engineering.QuantumEngineering;
 import com.moyumora.quantum_engineering.registry.ModBlocks;
+import com.moyumora.quantum_engineering.block.LogisticsInterfaceEntity;
+import com.moyumora.quantum_engineering.block.LevelOneWellBlock;
+import com.moyumora.quantum_engineering.block.SquareWellExciterBlock;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -15,11 +19,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Core bounds and the axes with a pair of walls. Only the selected structure owns the display. */
-public record SquareWellStructure(BoundingBox core, int axes) {
+public record SquareWellStructure(BoundingBox core, int axes, BlockPos compactController) {
+    public static final int MAX_INTERFACES = 4;
+
+    // Keep block entities out of the geometry used for equality and client rendering.
+    public record Match(SquareWellStructure structure, List<LogisticsInterfaceEntity> ports) {}
     private static final TagKey<Block> GLASS = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(QuantumEngineering.MODID, "barrier_glass"));
 
+    public boolean compact() { return compactController != null; }
+
     public BoundingBox shell() {
+        if (compact()) return BoundingBox.fromCorners(core.getCenter(), compactController);
         int dx = axes & 1, dy = (axes >> 1) & 1, dz = (axes >> 2) & 1;
         return new BoundingBox(core.minX() - dx, core.minY() - dy, core.minZ() - dz,
                 core.maxX() + dx, core.maxY() + dy, core.maxZ() + dz);
@@ -28,11 +39,6 @@ public record SquareWellStructure(BoundingBox core, int axes) {
     public WellLevels limits() {
         return WellLevels.sorted((axes & 1) != 0 ? core.getXSpan() : 0,
                 (axes & 2) != 0 ? core.getYSpan() : 0, (axes & 4) != 0 ? core.getZSpan() : 0);
-    }
-
-    public static WellLevels find(Level level, BlockPos controller) {
-        var structure = largest(level, controller, null);
-        return structure == null ? WellLevels.NONE : structure.limits();
     }
 
     private record Span(int min, int max, boolean closed) {
@@ -90,11 +96,11 @@ public record SquareWellStructure(BoundingBox core, int axes) {
         return options;
     }
 
-    public static SquareWellStructure largest(Level level, BlockPos controller, SquareWellStructure previous) {
-        if (!level.getBlockState(controller).is(ModBlocks.EXCITER.get())) return null;
+    public static Match largest(Level level, BlockPos controller, SquareWellStructure previous) {
+        if (!(level.getBlockState(controller).getBlock() instanceof SquareWellExciterBlock)) return null;
         // Preserve a valid choice on ties. New neighbours can extend it but cannot invalidate it.
-        var best = previous != null && previous.matches(level, controller) ? previous : null;
-        int bestRank = best == null ? 0 : rank(best.core.getXSpan() * best.core.getYSpan() * best.core.getZSpan(), best.axes);
+        var best = previous == null || previous.compact() ? null : previous.match(level, controller);
+        int bestRank = best == null ? 0 : rank(previous.core.getXSpan() * previous.core.getYSpan() * previous.core.getZSpan(), previous.axes);
         if (bestRank == rank(WellLevels.MAX * WellLevels.MAX * WellLevels.MAX, 7)) return best;
         for (var seed : BlockPos.betweenClosed(controller.offset(-1, -1, -1), controller.offset(1, 1, 1))) {
             if (!level.hasChunkAt(seed) || !level.getBlockState(seed).is(ModBlocks.FRAME.get())) continue;
@@ -116,41 +122,54 @@ public record SquareWellStructure(BoundingBox core, int axes) {
                         int score = rank(volume, axes);
                         if (score <= bestRank) continue;
                         var core = new BoundingBox(x.min, y.min, z.min, x.max, y.max, z.max);
-                        var candidate = new SquareWellStructure(core, axes);
-                        if (candidate.matches(level, controller)) {
-                            best = candidate;
+                        var candidate = new SquareWellStructure(core, axes, null);
+                        var match = candidate.match(level, controller);
+                        if (match != null) {
+                            best = match;
                             bestRank = score;
                         }
                     }
                 }
             }
         }
+        if (best != null) return best;
+        // A compact well is one adjacent block, never a wall or an interface of a larger well.
+        for (var face : Direction.values()) {
+            var pos = controller.relative(face);
+            if (!level.hasChunkAt(pos) || !(level.getBlockState(pos).getBlock() instanceof LevelOneWellBlock block)) continue;
+            if (level instanceof ServerLevel server && WellIndex.claimedByOther(server, pos, controller)) continue;
+            var well = new SquareWellStructure(new BoundingBox(pos), (1 << block.dimensions()) - 1, controller.immutable());
+            if (well.equals(previous)) return new Match(well, List.of());
+            if (best == null || well.axes > best.structure.axes) best = new Match(well, List.of());
+        }
         return best;
     }
 
     private static int rank(int volume, int axes) { return volume * 4 + Integer.bitCount(axes); }
 
-    private boolean matches(Level level, BlockPos controller) {
+    private Match match(Level level, BlockPos controller) {
         var s = shell();
         if (!s.isInside(controller) || core.isInside(controller)
-                || !level.hasChunksAt(s.minX(), s.minZ(), s.maxX(), s.maxZ())) return false;
-        int interfaces = 0;
+                || !level.hasChunksAt(s.minX(), s.minZ(), s.maxX(), s.maxZ())) return null;
+        var ports = new ArrayList<LogisticsInterfaceEntity>();
         for (var p : BlockPos.betweenClosed(s.minX(), s.minY(), s.minZ(), s.maxX(), s.maxY(), s.maxZ())) {
             if (p.equals(controller)) continue;
             var state = level.getBlockState(p);
             if (core.isInside(p)) {
-                if (!state.is(ModBlocks.FRAME.get())) return false;
+                if (!state.is(ModBlocks.FRAME.get())) return null;
                 continue;
             }
             if (state.is(ModBlocks.INTERFACE.get())) {
-                if (++interfaces > 6) return false;
+                if (ports.size() == MAX_INTERFACES || !(level.getBlockEntity(p) instanceof LogisticsInterfaceEntity port)
+                        || port.isRemoved()) return null;
+                ports.add(port);
                 continue;
             }
             int boundaries = (p.getX() == s.minX() || p.getX() == s.maxX() ? 1 : 0)
                     + (p.getY() == s.minY() || p.getY() == s.maxY() ? 1 : 0)
                     + (p.getZ() == s.minZ() || p.getZ() == s.maxZ() ? 1 : 0);
-            if (boundaries >= 2 ? !state.is(ModBlocks.POTENTIAL_BARRIER_WALL.get()) : !state.is(GLASS)) return false;
+            if (boundaries >= 2 ? !state.is(ModBlocks.POTENTIAL_BARRIER_WALL.get()) : !state.is(GLASS)) return null;
         }
-        return true;
+        return new Match(this, List.copyOf(ports));
     }
 }

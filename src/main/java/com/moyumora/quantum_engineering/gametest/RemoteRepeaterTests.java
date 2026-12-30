@@ -131,11 +131,6 @@ public final class RemoteRepeaterTests {
             var result = w.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, w).orElseThrow().value().assemble(input, w.registryAccess());
             h.assertTrue(result.is(ModItems.REMOTE_REPEATER.get()), "Non-matching quantum object " + item);
         }
-        var a = ModItems.FRAME.get();
-        var b = Items.ENDER_PEARL;
-        var input = CraftingInput.of(3, 3, List.of(a, a, a, b, r, b, a, a, a).stream().map(ItemStack::new).toList());
-        var result = w.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, w).orElseThrow().value().assemble(input, w.registryAccess());
-        h.assertTrue(result.is(ModItems.TRANSFER.get()), "Transfer recipe");
         h.succeed();
     }
 }

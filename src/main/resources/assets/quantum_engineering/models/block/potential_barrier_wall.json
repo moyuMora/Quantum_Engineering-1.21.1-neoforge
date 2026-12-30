@@ -94,16 +94,16 @@
       ],
       "faces": {
         "east": {
-          "texture": "#channel"
+          "texture": "#channel", "tintindex": 0
         },
         "west": {
-          "texture": "#channel"
+          "texture": "#channel", "tintindex": 0
         },
         "south": {
-          "texture": "#channel"
+          "texture": "#channel", "tintindex": 0
         },
         "north": {
-          "texture": "#channel"
+          "texture": "#channel", "tintindex": 0
         }
       },
       "shade": false,

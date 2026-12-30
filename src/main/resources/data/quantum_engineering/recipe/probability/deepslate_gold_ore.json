@@ -1,5 +1,5 @@
 {
-  "type": "quantum_engineering:probability_observer",
+  "type": "quantum_engineering:probability_crafter",
   "block": "minecraft:deepslate_gold_ore",
   "left": "1/4",
   "right": "3/4",

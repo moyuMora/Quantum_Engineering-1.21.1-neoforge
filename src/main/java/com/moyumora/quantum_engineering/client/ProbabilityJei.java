@@ -1,8 +1,13 @@
 package com.moyumora.quantum_engineering.client;
 
 import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.menu.SquareWellMenu;
 import com.moyumora.quantum_engineering.registry.ModBlocks;
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
+import mezz.jei.api.gui.handlers.IGuiClickableArea;
+import net.minecraft.client.renderer.Rect2i;
+import java.util.ArrayList;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
@@ -31,7 +36,7 @@ public final class ProbabilityJei implements IModPlugin {
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
         ProbabilityScreen.openInJei = () -> {
-            var gui = runtime.getRecipesGui();
+            var gui = runtime.getGuiRuntime().getRecipesGui();
             gui.showTypes(List.of(TYPE));
             return gui.isOpen();
         };
@@ -41,20 +46,53 @@ public final class ProbabilityJei implements IModPlugin {
         ProbabilityScreen.openInJei = () -> false;
     }
 
+    @Override public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGuiContainerHandler(TransferScreen.class, new mezz.jei.api.gui.handlers.IGuiContainerHandler<>() {
+            @Override public List<Rect2i> getGuiExtraAreas(TransferScreen screen) { return List.of(screen.tabArea()); }
+        });
+        registration.addGhostIngredientHandler(SquareWellScreen.class, new IGhostIngredientHandler<>() {
+            @Override public <I> List<Target<I>> getTargetsTyped(SquareWellScreen screen, ITypedIngredient<I> ingredient, boolean start) {
+                var item = ingredient.getItemStack();
+                if (!screen.open() || item.isEmpty()) return List.of();
+                int location = screen.getMenu().selection();
+                var targets = new ArrayList<Target<I>>(9);
+                for (int i = 0; i < 9; i++) {
+                    int slot = i;
+                    targets.add(new Target<>() {
+                        @Override public Rect2i getArea() { return screen.markArea(slot); }
+                        @Override public void accept(I ignored) { screen.dragMark(location, slot, item.get()); }
+                    });
+                }
+                return targets;
+            }
+            @Override public void onComplete() {}
+        });
+        registration.addGuiContainerHandler(SquareWellScreen.class, new mezz.jei.api.gui.handlers.IGuiContainerHandler<>() {
+            @Override public List<Rect2i> getGuiExtraAreas(SquareWellScreen screen) {
+                return screen.filterArea();
+            }
+            @Override public List<IGuiClickableArea> getGuiClickableAreas(SquareWellScreen screen, double x, double y) {
+                if (screen.getMenu().selection() != 0) return List.of();
+                return List.of(IGuiClickableArea.createBasic(SquareWellMenu.MARGIN + 76, 51, 24, 16, WellExcitationCategory.TYPE));
+            }
+        });
+    }
+
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()
-                .createDrawableItemLike(ModItems.PROBABILITY.get())));
+        var gui = registration.getJeiHelpers().getGuiHelper();
+        registration.addRecipeCategories(new Category(gui.createDrawableItemLike(ModItems.PROBABILITY.get())),
+                new WellExcitationCategory(gui.createDrawableItemLike(ModItems.EXCITER.get())));
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(TYPE, ProbabilityDisplay.all());
-        var stack = ModItems.QUANTUM_OBJECT.get().getDefaultInstance();
-        registration.getIngredientManager().createTypedIngredient(stack).ifPresent(item ->
-                registration.addRecipes(RecipeTypes.INFORMATION, List.of(new QuantumObjectInfo(item))));
+        registration.addRecipes(WellExcitationCategory.TYPE, WellExcitationCategory.examples());
+        registration.getIngredientManager().createTypedIngredient(ProbabilityDisplay.fallbackExample().output(), false)
+                .ifPresent(ingredient -> registration.addRecipes(RecipeTypes.INFORMATION, List.of(new ItemInfo(ingredient))));
     }
 
-    // JEI's addItemStackInfo expands translations into literal lines during registration.
-    private record QuantumObjectInfo(ITypedIngredient<?> item) implements IJeiIngredientInfoRecipe {
+    // Defer translation until JEI draws the page so language changes take effect immediately.
+    private record ItemInfo(ITypedIngredient<?> item) implements IJeiIngredientInfoRecipe {
         @Override public List<ITypedIngredient<?>> getIngredients() { return List.of(item); }
         @Override public List<FormattedText> getDescription() {
             return List.of(Component.translatable("gui.quantum_engineering.fallback"));
@@ -77,8 +115,9 @@ public final class ProbabilityJei implements IModPlugin {
             for (int i = 0; i < 3; i++) {
                 var slot = builder.addSlot(i == 1 ? RecipeIngredientRole.OUTPUT : RecipeIngredientRole.INPUT)
                         .setPosition(ProbabilityDisplay.itemX(i), ProbabilityDisplay.ITEM_Y).addItemStack(recipe.item(i));
-                if (i == 1 && recipe.refund()) slot.addRichTooltipCallback((view, tooltip) ->
-                        tooltip.add(Component.translatable("gui.quantum_engineering.refund")));
+                if (recipe.requireLit() || (i == 1 && (recipe.hasRefund() || recipe.fallback()))) {
+                    slot.addRichTooltipCallback((view, tooltip) -> tooltip.add(recipe.hint()));
+                }
             }
         }
 

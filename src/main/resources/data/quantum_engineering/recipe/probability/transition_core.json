@@ -1,0 +1,11 @@
+{
+  "type": "quantum_engineering:probability_crafter",
+  "block": "minecraft:redstone_lamp",
+  "require_lit": true,
+  "left": "5/12",
+  "right": "7/12",
+  "result": {
+    "id": "quantum_engineering:transition_core",
+    "count": 1
+  }
+}

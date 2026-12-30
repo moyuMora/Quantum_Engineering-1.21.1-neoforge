@@ -1,0 +1,10 @@
+{
+  "type": "quantum_engineering:probability_crafter",
+  "block": "minecraft:ancient_debris",
+  "left": "1/4",
+  "right": "3/4",
+  "result": {
+    "id": "minecraft:netherite_scrap",
+    "count": 2
+  }
+}

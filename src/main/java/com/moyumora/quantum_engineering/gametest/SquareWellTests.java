@@ -1,11 +1,14 @@
 package com.moyumora.quantum_engineering.gametest;
 
 import com.moyumora.quantum_engineering.QuantumEngineering;
+import com.moyumora.quantum_engineering.block.AdjustableBlock;
+import com.moyumora.quantum_engineering.block.OrientedMachineBlock;
 import com.moyumora.quantum_engineering.block.LogisticsInterfaceBlock;
 import com.moyumora.quantum_engineering.block.LogisticsInterfaceEntity;
 import com.moyumora.quantum_engineering.block.SquareWellExciterBlock;
 import com.moyumora.quantum_engineering.block.SquareWellExciterEntity;
 import com.moyumora.quantum_engineering.item.ModItems;
+import com.moyumora.quantum_engineering.item.WrenchItem;
 import com.moyumora.quantum_engineering.item.QuantumObjectItem;
 import com.moyumora.quantum_engineering.menu.SquareWellMenu;
 import com.moyumora.quantum_engineering.network.Fraction;
@@ -19,6 +22,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -56,32 +62,90 @@ public final class SquareWellTests {
         }
     }
 
+    private static SquareWellStructure largest(ServerLevel level, BlockPos controller, SquareWellStructure previous) {
+        var match = SquareWellStructure.largest(level, controller, previous);
+        return match == null ? null : match.structure();
+    }
+
     private static void expect(GameTestHelper h, BlockPos pos, WellLevels expected) {
-        var actual = SquareWellStructure.find(h.getLevel(), pos);
+        var well = largest(h.getLevel(), pos, null);
+        var actual = well == null ? WellLevels.NONE : well.limits();
         h.assertTrue(actual.equals(expected), "Expected " + expected + ", got " + actual);
     }
 
     private static void size(GameTestHelper h, BlockPos pos, int x, int y, int z, int axes) {
-        var well = SquareWellStructure.largest(h.getLevel(), pos, null);
+        var well = largest(h.getLevel(), pos, null);
         h.assertTrue(well != null && well.core().getXSpan() == x && well.core().getYSpan() == y
                 && well.core().getZSpan() == z && well.axes() == axes,
                 "Expected " + x + "x" + y + "x" + z + " axes " + axes + ", got " + well);
     }
 
     @GameTest(template = "empty")
+    public static void wrenchOnSharedInterface(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(3, 3, 4));
+        layer(level, p, "daiaad");
+        var a = (SquareWellExciterEntity) level.getBlockEntity(p);
+        var b = (SquareWellExciterEntity) level.getBlockEntity(p.east(5));
+        a.rescan();
+        b.rescan();
+        var pos = p.east(2);
+        var port = (LogisticsInterfaceEntity) level.getBlockEntity(pos);
+        ModBlocks.INTERFACE.get().switchMode(level, pos, port.getBlockState());
+        port.setMark(2, sample());
+        port.setMatchNbt(true);
+        port.setItem(5, harmonic(2, 0, 0));
+        var previous = port.getBlockState();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var hand = InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, new ItemStack(ModItems.WRENCH.get()));
+        WrenchItem.cycle(player, hand);
+        WrenchItem.cycle(player, hand);
+        player.moveTo(pos.getX() + .5, pos.getY() - 1.12, pos.getZ() - 2, 0, 0);
+        var hit = (BlockHitResult) player.pick(player.blockInteractionRange(), 1, false);
+        h.assertTrue(hit.getBlockPos().equals(pos) && hit.getDirection() == previous.getValue(LogisticsInterfaceBlock.FACING),
+                "Did not aim at the interface front");
+        player.getMainHandItem().onItemUseFirst(new UseOnContext(player, hand, hit));
+        var rotated = level.getBlockState(pos);
+        h.assertTrue(rotated != previous && rotated.getValue(AdjustableBlock.ROLL) == 1
+                && rotated.getValue(LogisticsInterfaceBlock.FACING) == Direction.NORTH, "Interface front did not rotate");
+        h.assertTrue(level.getBlockEntity(pos) == port && port.output() && port.matchNbt()
+                && ItemStack.matches(port.mark(2), sample()) && ItemStack.matches(port.getItem(5), harmonic(2, 0, 0)),
+                "Rotation reset the interface");
+        h.assertTrue(a.ports().contains(port) && b.ports().contains(port), "Rotation broke a shared well");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void everyFaceRotates(GameTestHelper h) {
-        var block = ModBlocks.EXCITER.get();
-        for (var state : block.getStateDefinition().getPossibleStates()) {
-            for (var face : Direction.values()) {
-                var next = block.turnWithWrench(state, face);
-                h.assertTrue(next != state && block.turnWithWrench(next, face.getOpposite()) == state,
-                        "Non-reversible turn " + state + " on " + face);
-                var turn = next;
-                for (int i = 1; i < 4; i++) turn = block.turnWithWrench(turn, face);
-                h.assertTrue(turn == state, "Four quarter turns changed the model");
+        for (var block : List.of(ModBlocks.EXCITER.get(), ModBlocks.INTERFACE.get(),
+                ModBlocks.HARMONIC_EXCITER.get(), ModBlocks.ATOMIC_EXCITER.get(),
+                ModBlocks.WELL_1D.get(), ModBlocks.WELL_2D.get(), ModBlocks.WELL_3D.get(),
+                ModBlocks.PROBABILITY.get(), ModBlocks.TRANSFER.get())) {
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                for (var face : Direction.values()) {
+                    var next = block.turnWithWrench(state, face);
+                    var front = state.getValue(OrientedMachineBlock.FACING);
+                    var right = AdjustableBlock.right(state);
+                    h.assertTrue(next.getValue(OrientedMachineBlock.FACING).getNormal().equals(rotatedVector(front, face))
+                            && AdjustableBlock.right(next).getNormal().equals(rotatedVector(right, face)),
+                            "Wrong rotation " + state + " on " + face);
+                    h.assertTrue(state.setValue(OrientedMachineBlock.FACING, next.getValue(OrientedMachineBlock.FACING))
+                            .setValue(AdjustableBlock.ROLL, next.getValue(AdjustableBlock.ROLL)) == next,
+                            "Rotation changed a non-orientation property");
+                    h.assertTrue(next != state && block.turnWithWrench(next, face.getOpposite()) == state,
+                            "Non-reversible turn " + state + " on " + face);
+                    var turn = next;
+                    for (int i = 1; i < 4; i++) turn = block.turnWithWrench(turn, face);
+                    h.assertTrue(turn == state, "Four quarter turns changed the model");
+                }
             }
         }
         h.succeed();
+    }
+
+    private static net.minecraft.core.Vec3i rotatedVector(Direction vector, Direction face) {
+        return vector.getAxis() == face.getAxis() ? vector.getNormal() : face.getNormal().cross(vector.getNormal());
     }
 
     @GameTest(template = "empty")
@@ -179,21 +243,21 @@ public final class SquareWellTests {
         var w = h.getLevel();
         var p = h.absolutePos(new BlockPos(7, 2, 3));
         layer(w, p, "daab");
-        var initial = SquareWellStructure.largest(w, p, null);
+        var initial = largest(w, p, null);
         layer(w, p.south(), "caaa");
         layer(w, p.west(2), "ba");
-        h.assertTrue(initial != null && initial.equals(SquareWellStructure.largest(w, p, initial)),
+        h.assertTrue(initial != null && initial.equals(largest(w, p, initial)),
                 "An incomplete extension or smaller alternative broke the well");
         layer(w, p.west(3), "baa");
-        h.assertTrue(initial.equals(SquareWellStructure.largest(w, p, initial)), "Tie displaced an active well");
+        h.assertTrue(initial.equals(largest(w, p, initial)), "Tie displaced an active well");
         layer(w, p.south(), "baab");
-        var larger = SquareWellStructure.largest(w, p, initial);
+        var larger = largest(w, p, initial);
         h.assertTrue(larger != null && larger.core().getZSpan() == 2, "Failed to grow on an open axis");
         layer(w, p.west(6), "baaaaa");
-        var other = SquareWellStructure.largest(w, p, larger);
+        var other = largest(w, p, larger);
         h.assertTrue(other != null && other.core().getXSpan() == 5, "Did not select the larger candidate");
         w.removeBlock(p.west(), false);
-        h.assertTrue(larger.equals(SquareWellStructure.largest(w, p, other)), "Did not restore next largest candidate");
+        h.assertTrue(larger.equals(largest(w, p, other)), "Did not restore next largest candidate");
         h.succeed();
     }
 
@@ -451,42 +515,172 @@ public final class SquareWellTests {
     }
 
     @GameTest(template = "empty")
-    public static void interfaceTabsAndLimits(GameTestHelper h) {
+    public static void standaloneTransfer(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 3, 4));
+        layer(level, p, "i");
+        var port = (LogisticsInterfaceEntity) level.getBlockEntity(p);
+        level.setBlockAndUpdate(p.north(), Blocks.BARREL.defaultBlockState());
+        var barrel = (net.minecraft.world.Container) level.getBlockEntity(p.north());
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(p.getCenter());
+        var menu = (SquareWellMenu) port.createMenu(1, player.getInventory(), player);
+        h.assertTrue(menu.standalone() && menu.stillValid(player) && menu.selection() > 0
+                && menu.getSlot(0).container == port && !menu.getSlot(9).isActive()
+                && !menu.clickMenuButton(player, SquareWellMenu.SELECT), "Standalone page exposed controller slots");
+        var target = harmonic(2, 0, 0);
+        menu.setGhost(player, menu.selection(), 7, target);
+        menu.clickMenuButton(player, SquareWellMenu.NBT);
+        h.assertTrue(port.matchNbt() && menu.matchNbt() && ItemStack.matches(menu.mark(7), target),
+                "Standalone filter failed to sync");
+        barrel.setItem(0, harmonic(3, 0, 0));
+        barrel.setItem(1, target.copyWithCount(64));
+        barrel.setItem(2, target.copyWithCount(4));
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(port.getItem(0).getCount() == 64 && barrel.getItem(1).isEmpty()
+                    && barrel.getItem(2).getCount() == 4 && !barrel.getItem(0).isEmpty(), "Standalone import filter or rate");
+            int inputPage = menu.selection();
+            ModBlocks.INTERFACE.get().switchMode(level, p, port.getBlockState());
+            menu.broadcastChanges();
+            menu.setGhost(player, inputPage, 1, sample());
+            h.assertTrue(menu.selection() < 0 && menu.standalone() && port.mark(1).isEmpty()
+                    && menu.getSlot(1).mayPlace(sample()), "Reversed interface kept stale page");
+            menu.getSlot(1).set(sample());
+        });
+        h.runAfterDelay(12, () -> h.assertTrue(port.getItem(0).getCount() == 64, "Reversing bypassed cooldown"));
+        h.runAfterDelay(26, () -> h.assertTrue(port.getItem(0).isEmpty() && !port.getItem(1).isEmpty()
+                && barrel.getItem(1).getCount() + barrel.getItem(2).getCount() == 68, "Standalone export rate"));
+        h.runAfterDelay(47, () -> {
+            h.assertTrue(port.isEmpty() && ItemStack.matches(barrel.getItem(3), sample()),
+                    "Output routing marks blocked existing items");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void standaloneRebind(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(3, 3, 4));
+        var site = p.east(2);
+        layer(level, site, "i");
+        var port = (LogisticsInterfaceEntity) level.getBlockEntity(site);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(site.getCenter());
+        var independent = (SquareWellMenu) port.createMenu(1, player.getInventory(), player);
+        independent.setCarried(sample());
+        independent.clickMenuButton(player, SquareWellMenu.MARK);
+        h.assertTrue(!independent.getCarried().isEmpty() && port.isEmpty(), "Mark consumed an item");
+        independent.setCarried(ItemStack.EMPTY);
+        independent.getSlot(4).set(harmonic(2, 0, 0));
+        layer(level, p, "da");
+        var controller = (SquareWellExciterEntity) level.getBlockEntity(p);
+        controller.rescan();
+        var linked = (SquareWellMenu) port.createMenu(2, player.getInventory(), player);
+        h.assertTrue(!independent.stillValid(player) && linked.stillValid(player) && !linked.standalone()
+                && linked.selection() == linked.tab(0) && ItemStack.matches(linked.mark(0), sample())
+                && ItemStack.matches(linked.getSlot(4).getItem(), harmonic(2, 0, 0)), "Joining a well lost the port state");
+        level.removeBlock(p.east(), false);
+        var reopened = (SquareWellMenu) port.createMenu(3, player.getInventory(), player);
+        h.assertTrue(!linked.stillValid(player) && reopened.standalone() && reopened.stillValid(player)
+                && reopened.getSlot(4).container == port && ItemStack.matches(reopened.mark(0), sample()),
+                "Broken structure did not release the physical interface");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void interfaceTabsAndFilters(GameTestHelper h) {
         var w = h.getLevel();
         var p = h.absolutePos(new BlockPos(3, 2, 3));
-        layer(w, p, "diii", "iaai", "ibbb");
+        layer(w, p, "diii", "iaab", "bbbb");
         var controller = (SquareWellExciterEntity) w.getBlockEntity(p);
         controller.rescan();
-        h.assertTrue(controller.ports(false).size() == 6 && controller.structure() != null, "Six interfaces did not form");
-        var input = controller.ports(false).getFirst();
+        h.assertTrue(controller.ports().size() == 4 && controller.structure() != null, "Four interfaces did not form");
+        var input = controller.ports().getLast();
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         var menu = (SquareWellMenu) input.createMenu(1, player.getInventory(), player);
-        h.assertTrue(menu.count(0) == 6 && menu.page(0) == 1 && menu.slots.getFirst().container == input,
-                "Shared panel did not open the clicked interface");
-        h.assertTrue(menu.clickMenuButton(player, 4) && menu.clickMenuButton(player, 5)
-                && menu.clickMenuButton(player, 5) && input.accepts(harmonic(3, 2, 0))
-                && !input.accepts(new ItemStack(ModItems.ATOMIC_EXCITED.get())), "Type-only filter");
-        menu.clickMenuButton(player, 7);
-        menu.clickMenuButton(player, 9);
-        h.assertTrue(input.accepts(harmonic(1, 1, 0)) && !input.accepts(harmonic(1, 1, 2)), "Axis filter");
+        h.assertTrue(menu.selection() == menu.tab(3) && menu.getSlot(0).container == input && !menu.getSlot(9).isActive()
+                && !input.filtered() && input.accepts(sample()), "Did not open the clicked interface");
+        var carried = harmonic(1, 1, 0).copyWithCount(12);
+        menu.setCarried(carried);
+        h.assertTrue(menu.clickMenuButton(player, SquareWellMenu.MARK + 8) && menu.getCarried().getCount() == 12
+                && menu.mark(8).getCount() == 1 && input.isEmpty() && input.accepts(harmonic(3, 2, 0))
+                && !input.accepts(sample()), "Item-only mark consumed or inserted real items");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clickMenuButton(player, SquareWellMenu.NBT);
+        h.assertTrue(input.accepts(harmonic(1, 1, 0)) && !input.accepts(harmonic(1, 1, 2)), "NBT ignored");
+        player.setPos(input.getBlockPos().getCenter());
+        h.assertTrue(menu.stillValid(player), "Mock player cannot reach interface");
+        menu.setGhost(player, menu.selection(), 0, sample());
+        menu.setGhost(player, menu.tab(0), 1, sample());
+        h.assertTrue(input.accepts(sample()), "Ghost edit did not reach selected interface");
+        h.assertTrue(input.mark(1).isEmpty(), "Accepted stale page");
+        h.assertTrue(menu.quickMoveStack(player, 17).isEmpty(), "Ghost mark allowed extraction");
         input.setItem(4, harmonic(1, 1, 0));
         var copy = new LogisticsInterfaceEntity(input.getBlockPos(), input.getBlockState());
         copy.loadWithComponents(input.saveWithoutMetadata(w.registryAccess()), w.registryAccess());
-        h.assertTrue(copy.filtered() && copy.type() == WellType.HARMONIC && copy.levels().equals(new WellLevels(1, 1, 0))
+        h.assertTrue(copy.filtered() && copy.matchNbt() && copy.accepts(sample()) && !copy.accepts(harmonic(3, 2, 0))
                 && ItemStack.matches(copy.getItem(4), input.getItem(4)), "Lost interface settings");
-        h.assertTrue(menu.clickMenuButton(player, 0) && menu.slots.getFirst().container == controller,
-                "Could not return to controller");
-        for (int i = 0; i < 3; i++) {
-            var port = controller.ports(false).getLast();
+        menu.clickMenuButton(player, SquareWellMenu.MARK + 8);
+        menu.clickMenuButton(player, SquareWellMenu.MARK);
+        h.assertTrue(!input.filtered() && input.accepts(harmonic(3, 2, 0)), "Cleared marks still restrict input");
+        h.assertTrue(menu.clickMenuButton(player, SquareWellMenu.SELECT) && menu.getSlot(0).container == controller
+                && menu.getSlot(9).isActive(), "Could not return to controller");
+        for (var port : controller.ports()) {
             ModBlocks.INTERFACE.get().switchMode(w, port.getBlockPos(), port.getBlockState());
         }
         menu.broadcastChanges();
-        h.assertTrue(menu.count(0) == 3 && menu.count(1) == 3 && menu.clickMenuButton(player, 35)
-                && menu.getSlot(9).container == controller.ports(true).get(2), "Output tab mismatch");
-        layer(w, p.south(2).east(), "i");
-        controller.rescan();
-        h.assertTrue(controller.structure() == null, "Seventh interface allowed");
-        h.succeed();
+        h.assertTrue(menu.tab(3) < 0 && menu.clickMenuButton(player, SquareWellMenu.SELECT + Math.abs(menu.tab(3)))
+                && menu.getSlot(0).container == input && !menu.getSlot(0).mayPlace(sample())
+                && !menu.getSlot(9).isActive() && !menu.clickMenuButton(player, Integer.MAX_VALUE), "Output tab mismatch");
+        input.removeItem(4, 1);
+        input.setMatchNbt(false);
+        input.setMark(0, new ItemStack(ModItems.EXCITED.get()));
+        controller.setItem(0, sample());
+        h.runAfterDelay(24, () -> {
+            h.assertTrue(controller.getItem(0).isEmpty() && input.getItem(0).is(ModItems.EXCITED.get()),
+                    "Fourth output was excluded from logistics");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void sharedInterfaceLimit(GameTestHelper h) {
+        var w = h.getLevel();
+        var p = h.absolutePos(new BlockPos(2, 2, 3));
+        layer(w, p, "diibiid", "iaaiaai", "bbbbbbb");
+        var a = (SquareWellExciterEntity) w.getBlockEntity(p);
+        var b = (SquareWellExciterEntity) w.getBlockEntity(p.east(6));
+        var shared = (LogisticsInterfaceEntity) w.getBlockEntity(p.east(3).south());
+        a.rescan();
+        b.rescan();
+        h.assertTrue(a.ports().size() == 4 && b.ports().size() == 4, "Shared interface counted incorrectly");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(shared.getBlockPos().getCenter());
+        var left = a.menu(1, player.getInventory(), shared);
+        var right = b.menu(2, player.getInventory(), shared);
+        int oldLocation = left.selection();
+        ModBlocks.INTERFACE.get().switchMode(w, shared.getBlockPos(), shared.getBlockState());
+        left.broadcastChanges();
+        right.broadcastChanges();
+        h.assertTrue(left.selection() == -oldLocation && right.selection() < 0
+                && !left.getSlot(0).mayPlace(sample()) && !right.getSlot(0).mayPlace(sample()), "Shared port did not switch");
+        left.setGhost(player, oldLocation, 0, sample());
+        h.assertTrue(!shared.filtered(), "Stale JEI drag changed a reversed port");
+        right.setGhost(player, right.selection(), 3, sample());
+        left.broadcastChanges();
+        h.assertTrue(ItemStack.matches(left.mark(3), sample()), "Shared mark did not follow the physical port");
+        var fifth = p.south(2);
+        w.setBlockAndUpdate(fifth, ModBlocks.INTERFACE.get().defaultBlockState());
+        h.assertTrue(a.structure() == null && a.ports().isEmpty() && !left.stillValid(player),
+                "Fifth interface did not invalidate the overfull structure");
+        h.assertTrue(b.ports().size() == 4 && right.stillValid(player) && !right.mark(3).isEmpty(),
+                "Other controller lost its shared interface");
+        w.setBlockAndUpdate(fifth, ModBlocks.POTENTIAL_BARRIER_WALL.get().defaultBlockState());
+        h.runAfterDelay(23, () -> {
+            h.assertTrue(a.ports().size() == 4 && a.ports().contains(shared) && !shared.mark(3).isEmpty(),
+                    "Structure did not recover after removing the fifth interface");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty")
@@ -496,7 +690,7 @@ public final class SquareWellTests {
         layer(w, p, "diii", "baab", "bbbb");
         var machine = (SquareWellExciterEntity) w.getBlockEntity(p);
         var in = (LogisticsInterfaceEntity) w.getBlockEntity(p.east());
-        in.configure(true, WellType.HARMONIC, WellLevels.NONE);
+        in.setMark(0, harmonic(5, 0, 0));
         for (int i = 1; i <= 3; i++) {
             var site = p.east(i);
             if (i > 1) ModBlocks.INTERFACE.get().switchMode(w, site, w.getBlockState(site));
@@ -506,7 +700,8 @@ public final class SquareWellTests {
         var regular = (net.minecraft.world.Container) w.getBlockEntity(p.east(2).north());
         var priority = (net.minecraft.world.Container) w.getBlockEntity(p.east(3).north());
         var chosen = (LogisticsInterfaceEntity) w.getBlockEntity(p.east(3));
-        chosen.configure(true, WellType.SQUARE, new WellLevels(1, 1, 0));
+        chosen.setMatchNbt(true);
+        chosen.setMark(0, QuantumObjectItem.products(sample(), new WellLevels(1, 1, 0)).getFirst());
         source.setItem(0, sample());
         source.setItem(1, harmonic(1, 0, 0).copyWithCount(41));
         source.setItem(2, harmonic(1, 0, 0).copyWithCount(42));
@@ -514,7 +709,7 @@ public final class SquareWellTests {
         h.runAfterDelay(5, () -> {
             h.assertTrue(source.getItem(1).isEmpty() && source.getItem(2).getCount() == 19 && !source.getItem(0).isEmpty()
                     && in.getItem(0).getCount() == 64 && machine.getItem(0).isEmpty(), "Did not pull 64 of first matching type");
-            in.pull(w.getGameTime());
+            in.transfer(w.getGameTime());
             h.assertTrue(source.getItem(2).getCount() == 19 && !source.getItem(3).isEmpty(), "Shared cooldown bypassed");
         });
         h.runAfterDelay(26, () -> {
@@ -523,7 +718,8 @@ public final class SquareWellTests {
             machine.setItem(10, new ItemStack(ModItems.EXCITED.get(), 5));
         });
         h.runAfterDelay(48, () -> {
-            checkSquare(h, regular.getItem(0), 5, 5, 0, 0);
+            checkSquare(h, machine.getItem(10), 5, 5, 0, 0);
+            h.assertTrue(regular.isEmpty(), "Existing main output was rerouted");
             h.assertTrue(source.getItem(3).isEmpty() && source.getItem(0).getCount() == 1, "Input filter");
             h.succeed();
         });
@@ -539,9 +735,9 @@ public final class SquareWellTests {
         a.rescan();
         b.rescan();
         var port = (LogisticsInterfaceEntity) w.getBlockEntity(p.east(2));
-        h.assertTrue(a.ports(false).getFirst() == port && b.ports(false).getFirst() == port, "Interface not shared");
+        h.assertTrue(a.ports().getFirst() == port && b.ports().getFirst() == port, "Interface not shared");
         ModBlocks.INTERFACE.get().switchMode(w, port.getBlockPos(), port.getBlockState());
-        h.assertTrue(a.ports(true).getFirst() == port && b.ports(true).getFirst() == port, "Shared reversal failed");
+        h.assertTrue(a.ports().getFirst() == port && b.ports().getFirst() == port && port.output(), "Shared reversal failed");
         w.removeBlock(port.getBlockPos(), false);
         h.assertTrue(a.structure() == null && b.structure() == null, "Removed port not detected");
         h.succeed();
@@ -554,9 +750,9 @@ public final class SquareWellTests {
         layer(w, p, "diii", "baab", "bbbb");
         var machine = (SquareWellExciterEntity) w.getBlockEntity(p);
         machine.rescan();
-        var first = machine.ports(false).getFirst();
-        var second = machine.ports(false).get(1);
-        var third = machine.ports(false).get(2);
+        var first = machine.ports().getFirst();
+        var second = machine.ports().get(1);
+        var third = machine.ports().get(2);
         first.setItem(0, new ItemStack(ModItems.QUANTUM_OBJECT.get()));
         h.runAfterDelay(6, () -> {
             h.assertTrue(!machine.isWorking() && machine.isEmpty() && !first.isEmpty(), "Invalid input left interface");
@@ -626,6 +822,205 @@ public final class SquareWellTests {
             h.assertTrue(in.isEmpty() && machine.getItem(0).getCount() == 64, "Did not resume from the same interface");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void whitelistOutputBatch(GameTestHelper h) {
+        var w = h.getLevel();
+        var p = h.absolutePos(new BlockPos(3, 2, 4));
+        layer(w, p, "diii", "baab", "bbbb");
+        var machine = (SquareWellExciterEntity) w.getBlockEntity(p);
+        var input = (LogisticsInterfaceEntity) w.getBlockEntity(p.east());
+        var ordinary = (LogisticsInterfaceEntity) w.getBlockEntity(p.east(2));
+        var priority = (LogisticsInterfaceEntity) w.getBlockEntity(p.east(3));
+        for (var port : List.of(ordinary, priority))
+            ModBlocks.INTERFACE.get().switchMode(w, port.getBlockPos(), port.getBlockState());
+        var product = QuantumObjectItem.products(sample(), new WellLevels(1, 1, 0)).getFirst();
+        priority.setMark(0, product);
+        priority.setMatchNbt(true);
+        for (int i = 0; i < 9; i++) {
+            machine.setItem(i + 9, product.copyWithCount(64));
+            ordinary.setItem(i, product.copyWithCount(i == 0 ? 63 : 64));
+            priority.setItem(i, product.copyWithCount(i == 0 ? 63 : 64));
+        }
+        input.setMark(0, sample());
+        input.setItem(0, harmonic(1, 2, 3));
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(!machine.isWorking() && !input.isEmpty() && !input.accepts(input.getItem(0))
+                    && priority.getItem(0).getCount() == 63 && ordinary.getItem(0).getCount() == 63,
+                    "Partial batch inserted or started");
+            machine.removeItem(9, 1);
+        });
+        h.runAfterDelay(9, () -> h.assertTrue(machine.isWorking(), "Whitelist blocked manually inserted input"));
+        h.runAfterDelay(29, () -> {
+            h.assertTrue(input.isEmpty() && priority.getItem(0).getCount() == 64 && ordinary.getItem(0).getCount() == 64
+                    && machine.getItem(9).getCount() == 64, "Batch not split across all three destinations");
+            priority.removeItem(0, 64);
+            ordinary.removeItem(0, 64);
+            input.setItem(0, sample());
+        });
+        h.runAfterDelay(52, () -> {
+            h.assertTrue(priority.getItem(0).getCount() == 1 && ordinary.getItem(0).isEmpty()
+                    && machine.getItem(9).getCount() == 64, "Existing main stacks moved or matching port bypassed");
+            priority.setMark(0, harmonic(1, 0, 0));
+            input.setItem(0, sample());
+        });
+        h.runAfterDelay(76, () -> {
+            h.assertTrue(priority.getItem(0).getCount() == 1 && ordinary.getItem(0).getCount() == 1,
+                    "Filter change redistributed old stacks");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void compactWellOwnership(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(3, 3, 4));
+        var q = p.east();
+        var well = ModBlocks.WELL_2D.get();
+        level.setBlockAndUpdate(p, ModBlocks.EXCITER.get().defaultBlockState());
+        level.setBlockAndUpdate(q.above(), well.defaultBlockState());
+        var first = (SquareWellExciterEntity) level.getBlockEntity(p);
+        first.rescan();
+        h.assertTrue(first.structure() == null, "Diagonal contact must not bind");
+        level.removeBlock(q.above(), false);
+        level.setBlockAndUpdate(q, well.defaultBlockState());
+        level.setBlockAndUpdate(q.above(), ModBlocks.INTERFACE.get().defaultBlockState());
+        first.rescan();
+        h.assertTrue(first.structure().compact() && first.ports().isEmpty()
+                && first.limits().equals(new WellLevels(1, 1, 0)), "Compact well picked up an extra block");
+        level.setBlockAndUpdate(q.east(), ModBlocks.HARMONIC_EXCITER.get().defaultBlockState());
+        var second = (SquareWellExciterEntity) level.getBlockEntity(q.east());
+        second.rescan();
+        h.assertTrue(second.structure() == null, "Two exciters claimed the same well");
+        level.setBlockAndUpdate(q, well.turnWithWrench(level.getBlockState(q), Direction.UP));
+        first.rescan();
+        h.assertTrue(first.structure().compact(), "Rotation detached a well");
+        var copy = new SquareWellExciterEntity(p, first.getBlockState());
+        copy.handleUpdateTag(first.getUpdateTag(level.registryAccess()), level.registryAccess());
+        h.assertTrue(first.structure().equals(copy.structure()), "Lost compact geometry on sync");
+        level.removeBlock(p, false);
+        second.rescan();
+        h.assertTrue(second.structure() != null && second.structure().compact(), "Owner failed to release well");
+        level.removeBlock(q, false);
+        h.assertTrue(second.structure() == null, "Removed well still registered");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void compactWallGeometry(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(4, 3, 4));
+        for (var block : List.of(ModBlocks.WELL_1D.get(), ModBlocks.WELL_2D.get(), ModBlocks.WELL_3D.get())) {
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                h.assertTrue(Block.isShapeFullBlock(state.getShape(level, p)), "Partial selection outline");
+                var shape = state.getCollisionShape(level, p);
+                double volume = shape.toAabbs().stream().mapToDouble(b -> b.getXsize()*b.getYsize()*b.getZsize()).sum();
+                h.assertTrue(volume == 1 - Math.pow(.75, block.dimensions()), "Incorrect panel thickness");
+                var open = block.displayFace(state, level, p);
+                h.assertTrue(open == null ? block.dimensions() == 3 : !Block.isFaceFull(shape, open),
+                        "Wave facing a covered side");
+            }
+        }
+        var one = ModBlocks.WELL_1D.get();
+        var state = one.defaultBlockState();
+        h.assertTrue(one.displayFace(state, level, p).getAxis().isHorizontal(), "Prefer a horizontal opening");
+        level.setBlockAndUpdate(p.north(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(p.south(), Blocks.STONE.defaultBlockState());
+        h.assertTrue(one.displayFace(state, level, p) == Direction.UP, "No vertical fallback");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void compactExcitation(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(2, 3, 4));
+        var blocks = List.of(ModBlocks.EXCITER.get(), ModBlocks.HARMONIC_EXCITER.get(), ModBlocks.ATOMIC_EXCITER.get());
+        var wells = List.of(ModBlocks.WELL_3D.get(), ModBlocks.WELL_2D.get(), ModBlocks.WELL_1D.get());
+        var expected = List.of(new WellLevels(1, 1, 1), new WellLevels(1, 1, 0), new WellLevels(1, 0, 0));
+        for (int i = 0; i < 3; i++) {
+            var pos = p.east(i * 2);
+            level.setBlockAndUpdate(pos, blocks.get(i).defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), wells.get(i).defaultBlockState());
+            var machine = (SquareWellExciterEntity) level.getBlockEntity(pos);
+            machine.rescan();
+            machine.setItem(0, sample());
+        }
+        h.runAfterDelay(6, () -> {
+            for (int i = 0; i < 3; i++) {
+                var machine = (SquareWellExciterEntity) level.getBlockEntity(p.east(i * 2));
+                h.assertTrue(machine.isWorking() && machine.getUpdateTag(level.registryAccess()).getBoolean("Working"),
+                        "Working light not synced");
+            }
+        });
+        h.runAfterDelay(24, () -> {
+            for (int i = 0; i < 3; i++) {
+                var machine = (SquareWellExciterEntity) level.getBlockEntity(p.east(i * 2));
+                var output = machine.getItem(9);
+                h.assertTrue(machine.getItem(0).isEmpty() && !machine.isWorking()
+                        && output.getItem() instanceof QuantumObjectItem item && item.type() == blocks.get(i).type()
+                        && expected.get(i).equals(output.get(ModComponents.levels(item.type()))),
+                        "Unexpected compact product " + output);
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void ordinaryWellTypes(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(2, 3, 2));
+        layer(level, p, "bbbbb", "daaab", "bbbbb");
+        level.setBlockAndUpdate(p.south(), ModBlocks.ATOMIC_EXCITER.get().defaultBlockState());
+        var atom = (SquareWellExciterEntity) level.getBlockEntity(p.south());
+        atom.rescan();
+        h.assertTrue(atom.limits().equals(new WellLevels(3, 0, 0)), "Atomic must use only the longest axis");
+        atom.setItem(0, harmonic(25, 0, 0));
+        var q = p.south(5);
+        layer(level, q, "daaaab");
+        level.setBlockAndUpdate(q, ModBlocks.HARMONIC_EXCITER.get().defaultBlockState());
+        level.setBlockAndUpdate(q.above(), ModBlocks.WELL_1D.get().defaultBlockState());
+        var oscillator = (SquareWellExciterEntity) level.getBlockEntity(q);
+        oscillator.rescan();
+        h.assertTrue(oscillator.limits().equals(new WellLevels(4, 0, 0)), "Ordinary structure lost priority");
+        oscillator.setItem(0, sample());
+        h.runAfterDelay(24, () -> {
+            h.assertTrue(atom.getItem(9).is(ModItems.ATOMIC_EXCITED.get())
+                    && atom.limits().equals(atom.getItem(9).get(ModComponents.levels(WellType.ATOMIC))), "Atomic conversion");
+            h.assertTrue(oscillator.getItem(9).is(ModItems.HARMONIC_EXCITED.get())
+                    && oscillator.limits().equals(oscillator.getItem(9).get(ModComponents.levels(WellType.HARMONIC))), "Harmonic excitation");
+            level.removeBlock(q.east(2), false);
+            h.assertTrue(oscillator.structure().compact(), "Lost adjacent compact well on structure break");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void excitationTypeLimits(GameTestHelper h) {
+        var caps = new WellLevels(10, 10, 0);
+        var half = Fraction.ONE.divide(2);
+        var equal = QuantumObjectItem.fromPair(half, half);
+        for (var type : WellType.values()) {
+            h.assertTrue(QuantumObjectItem.products(equal, caps, type).isEmpty(), "Equal probability consumed by " + type);
+            var result = QuantumObjectItem.products(harmonic(25, 0, 0), caps, type).getFirst();
+            var expected = switch (type) {
+                case SQUARE -> new WellLevels(7, 7, 0);
+                case HARMONIC -> caps;
+                case ATOMIC -> new WellLevels(10, 0, 0);
+            };
+            h.assertTrue(expected.equals(result.get(ModComponents.levels(type))), "Invalid conversion limit " + type);
+        }
+        var harmonicOutput = QuantumObjectItem.products(sample(), caps, WellType.HARMONIC).getFirst();
+        h.assertTrue(new WellLevels(3, 3, 0).equals(harmonicOutput.get(ModComponents.levels(WellType.HARMONIC))),
+                "Two harmonic dimensions must share the energy budget");
+        var atomic = QuantumObjectItem.products(harmonic(1, 12, 22), caps, WellType.ATOMIC);
+        h.assertTrue(atomic.size() == 3, "Expected independent conversion of three input axes");
+        for (int i = 0; i < 3; i++) {
+            int level = List.of(1, 2, 10).get(i);
+            h.assertTrue(new WellLevels(level, 0, 0).equals(atomic.get(i).get(ModComponents.levels(WellType.ATOMIC))),
+                    "Atomic energy boundary " + level);
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")

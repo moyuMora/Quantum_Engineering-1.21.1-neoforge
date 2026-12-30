@@ -1,0 +1,6 @@
+{
+  "parent": "quantum_engineering:block/level_one_well_1d",
+  "textures": {
+    "channel": "quantum_engineering:block/potential_barrier_wall_channel_active"
+  }
+}

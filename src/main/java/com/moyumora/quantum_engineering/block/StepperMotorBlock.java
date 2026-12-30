@@ -6,8 +6,6 @@ import com.moyumora.quantum_engineering.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -36,12 +34,12 @@ public final class StepperMotorBlock extends Block implements AdjustableBlock, S
 
     public StepperMotorBlock() {
         super(Properties.of().strength(3.5F).sound(SoundType.METAL).noOcclusion());
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH)
+        registerDefaultState(defaultBlockState().setValue(ModSounds.MUFFLED, false).setValue(FACING, Direction.NORTH)
                 .setValue(CLOCKWISE, true).setValue(POWERED, false));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, CLOCKWISE, POWERED);
+        builder.add(ModSounds.MUFFLED, FACING, CLOCKWISE, POWERED);
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -86,7 +84,7 @@ public final class StepperMotorBlock extends Block implements AdjustableBlock, S
     @Override public void switchMode(ServerLevel level, BlockPos pos, BlockState state) {
         var next = state.cycle(CLOCKWISE);
         level.setBlock(pos, next, UPDATE_CLIENTS);
-        ModSounds.modeClick(level, pos, SoundEvents.COMPARATOR_CLICK, next.getValue(CLOCKWISE));
+        ModSounds.modeClick(level, pos, ModSounds.MOTOR_REVERSE.get(), next.getValue(CLOCKWISE));
     }
 
     @Override public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
@@ -132,12 +130,11 @@ public final class StepperMotorBlock extends Block implements AdjustableBlock, S
             }
         }
         if (level instanceof ServerLevel server) {
-            server.playSound(null, pos, ModSounds.MOTOR_ROTATE.get(), SoundSource.BLOCKS, 0.8F, 1F);
+            ModSounds.machine(server, pos, ModSounds.MOTOR_ROTATE.get(), 0.8F, 1F);
             if (!loads.isEmpty()) {
                 float volume = 0.46F / (float) Math.sqrt(loads.size());
                 for (int i = 1; i <= loads.size(); i++) {
-                    server.playSound(null, pos.relative(shaft, i), ModSounds.ROLLER_ROTATE.get(),
-                            SoundSource.BLOCKS, volume, 0.97F + server.random.nextFloat() * 0.06F);
+                    ModSounds.machine(server, pos.relative(shaft, i), ModSounds.ROLLER_ROTATE.get(), volume, 0.97F + server.random.nextFloat() * 0.06F);
                 }
                 PistonTransfer.roll(server, loads);
             }

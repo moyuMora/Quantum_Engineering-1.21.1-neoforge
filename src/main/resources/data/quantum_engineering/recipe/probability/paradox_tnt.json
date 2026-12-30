@@ -1,0 +1,8 @@
+{
+  "type": "quantum_engineering:probability_crafter",
+  "block": "quantum_engineering:paradox_tnt",
+  "left": "p",
+  "right": "1-p",
+  "result": { "id": "minecraft:tnt" },
+  "refund": "quantum_engineering:paradox_tnt"
+}

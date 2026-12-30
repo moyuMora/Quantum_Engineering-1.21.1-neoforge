@@ -1,0 +1,10 @@
+{
+  "parent": "quantum_engineering:block/probability_crafter_roll2",
+  "textures": {
+    "particle": "quantum_engineering:block/probability_crafter_back",
+    "up": "quantum_engineering:block/harvest_enchanter_top_on",
+    "north": "quantum_engineering:block/harvest_enchanter_front_on",
+    "east": "quantum_engineering:block/probability_crafter_bottom",
+    "west": "quantum_engineering:block/probability_crafter_bottom"
+  }
+}

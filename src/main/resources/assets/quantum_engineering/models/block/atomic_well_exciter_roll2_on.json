@@ -1,0 +1,4 @@
+{
+  "parent": "quantum_engineering:block/atomic_well_exciter_on",
+  "transform": { "origin": "center", "rotation": { "z": -180 } }
+}

@@ -1,4 +1,8 @@
 {
+  "block_placer_place": {
+    "subtitle": "subtitles.quantum_engineering.block_placer_place",
+    "sounds": [{ "name": "minecraft:block.dispenser.dispense", "type": "event" }]
+  },
   "interface_click": {
     "sounds": ["quantum_engineering:interface_click"]
   },
@@ -9,12 +13,34 @@
       { "name": "quantum_engineering:square_well_excite", "pitch": 0.95 }
     ]
   },
-  "observer_craft": {
-    "subtitle": "subtitles.quantum_engineering.observer_craft",
+  "harmonic_well_excite": {
+    "subtitle": "subtitles.quantum_engineering.harmonic_well_excite",
     "sounds": [
-      { "name": "quantum_engineering:observer_craft", "pitch": 1 },
-      { "name": "quantum_engineering:observer_craft", "pitch": 0.9 }
+      { "name": "quantum_engineering:square_well_excite", "pitch": 1 },
+      { "name": "quantum_engineering:square_well_excite", "pitch": 0.95 }
     ]
+  },
+  "atomic_well_excite": {
+    "subtitle": "subtitles.quantum_engineering.atomic_well_excite",
+    "sounds": [
+      { "name": "quantum_engineering:square_well_excite", "pitch": 1 },
+      { "name": "quantum_engineering:square_well_excite", "pitch": 0.95 }
+    ]
+  },
+  "crafter_craft": {
+    "subtitle": "subtitles.quantum_engineering.crafter_craft",
+    "sounds": [
+      { "name": "quantum_engineering:crafter_craft", "pitch": 1 },
+      { "name": "quantum_engineering:crafter_craft", "pitch": 0.9 }
+    ]
+  },
+  "random_accelerator": {
+    "subtitle": "subtitles.quantum_engineering.random_accelerator",
+    "sounds": ["quantum_engineering:random_accelerator"]
+  },
+  "harvest_enchanter": {
+    "subtitle": "subtitles.quantum_engineering.harvest_enchanter",
+    "sounds": ["quantum_engineering:harvest_enchanter"]
   },
   "probability_transfer": {
     "subtitle": "subtitles.quantum_engineering.probability_transfer",
@@ -45,26 +71,17 @@
       { "name": "quantum_engineering:wrench_break", "pitch": 0.9 }
     ]
   },
-  "wrench_adjust": {
-    "sounds": [
-      { "name": "minecraft:entity/player/attack/weak3", "pitch": 1.08 },
-      { "name": "minecraft:entity/player/attack/weak3", "pitch": 0.972 }
-    ]
-  },
   "b36_pipe_connect": {
     "subtitle": "subtitles.quantum_engineering.b36_pipe_connect",
-    "sounds": [{ "name": "quantum_engineering:wrench_adjust", "type": "event" }]
+    "sounds": [{ "name": "quantum_engineering:wrench_switch", "type": "event" }]
   },
   "b36_pipe_disconnect": {
     "subtitle": "subtitles.quantum_engineering.b36_pipe_disconnect",
-    "sounds": [{ "name": "quantum_engineering:wrench_adjust", "type": "event" }]
+    "sounds": [{ "name": "quantum_engineering:wrench_switch", "type": "event" }]
   },
   "wrench_rotate": {
     "subtitle": "subtitles.quantum_engineering.wrench_rotate",
-    "sounds": [
-      { "name": "quantum_engineering:wrench_switch", "pitch": 1 },
-      { "name": "quantum_engineering:wrench_switch", "pitch": 0.9 }
-    ]
+    "sounds": [{ "name": "quantum_engineering:wrench_switch", "type": "event" }]
   },
   "roller_rotate": {
     "subtitle": "subtitles.quantum_engineering.roller_rotate",
@@ -72,6 +89,10 @@
       { "name": "quantum_engineering:roller_rotate", "pitch": 1 },
       { "name": "quantum_engineering:roller_rotate", "pitch": 0.9 }
     ]
+  },
+  "stepper_motor_reverse": {
+    "subtitle": "subtitles.quantum_engineering.stepper_motor_reverse",
+    "sounds": [{ "name": "minecraft:block.comparator.click", "type": "event" }]
   },
   "stepper_motor_rotate": {
     "subtitle": "subtitles.quantum_engineering.stepper_motor_rotate",

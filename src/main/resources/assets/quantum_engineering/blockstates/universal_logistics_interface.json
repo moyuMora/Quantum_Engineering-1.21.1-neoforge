@@ -1,124 +1,100 @@
 {
   "variants": {
-    "facing=north,output=false,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface",
-      "x": 0,
-      "y": 0
-    },
-    "facing=north,output=false,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_on",
-      "x": 0,
-      "y": 0
-    },
-    "facing=north,output=true,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output",
-      "x": 0,
-      "y": 0
-    },
-    "facing=north,output=true,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output_on",
-      "x": 0,
-      "y": 0
-    },
-    "facing=east,output=false,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface",
-      "x": 0,
-      "y": 90
-    },
-    "facing=east,output=false,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_on",
-      "x": 0,
-      "y": 90
-    },
-    "facing=east,output=true,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output",
-      "x": 0,
-      "y": 90
-    },
-    "facing=east,output=true,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output_on",
-      "x": 0,
-      "y": 90
-    },
-    "facing=south,output=false,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface",
-      "x": 0,
-      "y": 180
-    },
-    "facing=south,output=false,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_on",
-      "x": 0,
-      "y": 180
-    },
-    "facing=south,output=true,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output",
-      "x": 0,
-      "y": 180
-    },
-    "facing=south,output=true,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output_on",
-      "x": 0,
-      "y": 180
-    },
-    "facing=west,output=false,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface",
-      "x": 0,
-      "y": 270
-    },
-    "facing=west,output=false,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_on",
-      "x": 0,
-      "y": 270
-    },
-    "facing=west,output=true,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output",
-      "x": 0,
-      "y": 270
-    },
-    "facing=west,output=true,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output_on",
-      "x": 0,
-      "y": 270
-    },
-    "facing=up,output=false,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface",
-      "x": 270,
-      "y": 0
-    },
-    "facing=up,output=false,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_on",
-      "x": 270,
-      "y": 0
-    },
-    "facing=up,output=true,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output",
-      "x": 270,
-      "y": 0
-    },
-    "facing=up,output=true,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output_on",
-      "x": 270,
-      "y": 0
-    },
-    "facing=down,output=false,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface",
-      "x": 90,
-      "y": 0
-    },
-    "facing=down,output=false,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_on",
-      "x": 90,
-      "y": 0
-    },
-    "facing=down,output=true,lit=false": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output",
-      "x": 90,
-      "y": 0
-    },
-    "facing=down,output=true,lit=true": {
-      "model": "quantum_engineering:block/universal_logistics_interface_output_on",
-      "x": 90,
-      "y": 0
-    }
+    "facing=north,output=false,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface","x":0,"y":0},
+    "facing=north,output=false,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_roll1","x":0,"y":0},
+    "facing=north,output=false,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_roll2","x":0,"y":0},
+    "facing=north,output=false,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_roll3","x":0,"y":0},
+    "facing=north,output=false,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_on","x":0,"y":0},
+    "facing=north,output=false,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll1","x":0,"y":0},
+    "facing=north,output=false,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll2","x":0,"y":0},
+    "facing=north,output=false,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll3","x":0,"y":0},
+    "facing=north,output=true,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output","x":0,"y":0},
+    "facing=north,output=true,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll1","x":0,"y":0},
+    "facing=north,output=true,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll2","x":0,"y":0},
+    "facing=north,output=true,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll3","x":0,"y":0},
+    "facing=north,output=true,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output_on","x":0,"y":0},
+    "facing=north,output=true,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll1","x":0,"y":0},
+    "facing=north,output=true,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll2","x":0,"y":0},
+    "facing=north,output=true,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll3","x":0,"y":0},
+    "facing=east,output=false,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface","x":0,"y":90},
+    "facing=east,output=false,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_roll1","x":0,"y":90},
+    "facing=east,output=false,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_roll2","x":0,"y":90},
+    "facing=east,output=false,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_roll3","x":0,"y":90},
+    "facing=east,output=false,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_on","x":0,"y":90},
+    "facing=east,output=false,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll1","x":0,"y":90},
+    "facing=east,output=false,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll2","x":0,"y":90},
+    "facing=east,output=false,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll3","x":0,"y":90},
+    "facing=east,output=true,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output","x":0,"y":90},
+    "facing=east,output=true,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll1","x":0,"y":90},
+    "facing=east,output=true,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll2","x":0,"y":90},
+    "facing=east,output=true,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll3","x":0,"y":90},
+    "facing=east,output=true,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output_on","x":0,"y":90},
+    "facing=east,output=true,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll1","x":0,"y":90},
+    "facing=east,output=true,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll2","x":0,"y":90},
+    "facing=east,output=true,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll3","x":0,"y":90},
+    "facing=south,output=false,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface","x":0,"y":180},
+    "facing=south,output=false,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_roll1","x":0,"y":180},
+    "facing=south,output=false,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_roll2","x":0,"y":180},
+    "facing=south,output=false,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_roll3","x":0,"y":180},
+    "facing=south,output=false,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_on","x":0,"y":180},
+    "facing=south,output=false,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll1","x":0,"y":180},
+    "facing=south,output=false,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll2","x":0,"y":180},
+    "facing=south,output=false,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll3","x":0,"y":180},
+    "facing=south,output=true,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output","x":0,"y":180},
+    "facing=south,output=true,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll1","x":0,"y":180},
+    "facing=south,output=true,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll2","x":0,"y":180},
+    "facing=south,output=true,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll3","x":0,"y":180},
+    "facing=south,output=true,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output_on","x":0,"y":180},
+    "facing=south,output=true,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll1","x":0,"y":180},
+    "facing=south,output=true,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll2","x":0,"y":180},
+    "facing=south,output=true,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll3","x":0,"y":180},
+    "facing=west,output=false,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface","x":0,"y":270},
+    "facing=west,output=false,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_roll1","x":0,"y":270},
+    "facing=west,output=false,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_roll2","x":0,"y":270},
+    "facing=west,output=false,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_roll3","x":0,"y":270},
+    "facing=west,output=false,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_on","x":0,"y":270},
+    "facing=west,output=false,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll1","x":0,"y":270},
+    "facing=west,output=false,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll2","x":0,"y":270},
+    "facing=west,output=false,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll3","x":0,"y":270},
+    "facing=west,output=true,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output","x":0,"y":270},
+    "facing=west,output=true,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll1","x":0,"y":270},
+    "facing=west,output=true,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll2","x":0,"y":270},
+    "facing=west,output=true,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll3","x":0,"y":270},
+    "facing=west,output=true,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output_on","x":0,"y":270},
+    "facing=west,output=true,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll1","x":0,"y":270},
+    "facing=west,output=true,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll2","x":0,"y":270},
+    "facing=west,output=true,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll3","x":0,"y":270},
+    "facing=up,output=false,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface","x":270,"y":0},
+    "facing=up,output=false,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_roll1","x":270,"y":0},
+    "facing=up,output=false,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_roll2","x":270,"y":0},
+    "facing=up,output=false,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_roll3","x":270,"y":0},
+    "facing=up,output=false,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_on","x":270,"y":0},
+    "facing=up,output=false,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll1","x":270,"y":0},
+    "facing=up,output=false,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll2","x":270,"y":0},
+    "facing=up,output=false,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll3","x":270,"y":0},
+    "facing=up,output=true,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output","x":270,"y":0},
+    "facing=up,output=true,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll1","x":270,"y":0},
+    "facing=up,output=true,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll2","x":270,"y":0},
+    "facing=up,output=true,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll3","x":270,"y":0},
+    "facing=up,output=true,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output_on","x":270,"y":0},
+    "facing=up,output=true,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll1","x":270,"y":0},
+    "facing=up,output=true,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll2","x":270,"y":0},
+    "facing=up,output=true,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll3","x":270,"y":0},
+    "facing=down,output=false,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface","x":90,"y":0},
+    "facing=down,output=false,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_roll1","x":90,"y":0},
+    "facing=down,output=false,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_roll2","x":90,"y":0},
+    "facing=down,output=false,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_roll3","x":90,"y":0},
+    "facing=down,output=false,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_on","x":90,"y":0},
+    "facing=down,output=false,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll1","x":90,"y":0},
+    "facing=down,output=false,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll2","x":90,"y":0},
+    "facing=down,output=false,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_on_roll3","x":90,"y":0},
+    "facing=down,output=true,lit=false,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output","x":90,"y":0},
+    "facing=down,output=true,lit=false,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll1","x":90,"y":0},
+    "facing=down,output=true,lit=false,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll2","x":90,"y":0},
+    "facing=down,output=true,lit=false,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_roll3","x":90,"y":0},
+    "facing=down,output=true,lit=true,roll=0": {"model":"quantum_engineering:block/universal_logistics_interface_output_on","x":90,"y":0},
+    "facing=down,output=true,lit=true,roll=1": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll1","x":90,"y":0},
+    "facing=down,output=true,lit=true,roll=2": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll2","x":90,"y":0},
+    "facing=down,output=true,lit=true,roll=3": {"model":"quantum_engineering:block/universal_logistics_interface_output_on_roll3","x":90,"y":0}
   }
 }

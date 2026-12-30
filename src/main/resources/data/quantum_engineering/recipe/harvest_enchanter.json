@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "aca",
+    "cbc",
+    "ada"
+  ],
+  "key": {
+    "a": {
+      "item": "quantum_engineering:b36_frame"
+    },
+    "b": {
+      "tag": "quantum_engineering:excited_quantum_objects"
+    },
+    "c": {
+      "item": "quantum_engineering:transition_core"
+    },
+    "d": {
+      "item": "minecraft:enchanting_table"
+    }
+  },
+  "result": {
+    "id": "quantum_engineering:harvest_enchanter"
+  }
+}

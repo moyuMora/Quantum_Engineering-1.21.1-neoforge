@@ -26,11 +26,15 @@ public record WellLevels(int x, int y, int z) {
         return Math.round((1 - entropy) * 100000) / 100.0;
     }
 
-    public WellLevels fit(double energy) {
-        int d = dimensions();
+    public WellLevels forType(WellType type) {
+        return type.maxDimensions() == 1 ? new WellLevels(x, 0, 0) : this;
+    }
+
+    public WellLevels fit(WellType type, double energy) {
+        int d = Math.min(type.maxDimensions(), dimensions());
         if (d == 0) return NONE;
-        int limit = d == 3 ? z : d == 2 ? y : x;
-        int n = Math.min(limit, (int) Math.sqrt(energy / (10 * d)));
+        int n = Math.min(type.maxLevel(), d == 3 ? z : d == 2 ? y : x);
+        while (n > 0 && type.energy(n) * d > energy) n--;
         return new WellLevels(n, d >= 2 ? n : 0, d == 3 ? n : 0);
     }
 }

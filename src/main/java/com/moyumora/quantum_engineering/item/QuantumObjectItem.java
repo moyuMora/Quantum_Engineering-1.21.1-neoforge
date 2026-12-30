@@ -24,38 +24,54 @@ public final class QuantumObjectItem extends Item {
 
     public WellType type() { return type; }
 
+    public static WellLevels levels(ItemStack stack) {
+        if (!(stack.getItem() instanceof QuantumObjectItem item) || item.type == null) return WellLevels.NONE;
+        var levels = stack.get(ModComponents.levels(item.type));
+        return levels != null && item.type.valid(levels) ? levels : WellLevels.NONE;
+    }
+
     public static ItemStack fromPair(Fraction a, Fraction b) {
         var stack = new ItemStack(ModItems.QUANTUM_OBJECT.get());
-        // The observer has already verified that the two probabilities sum to one.
+        // The crafter has already verified that the two probabilities sum to one.
         stack.set(ModComponents.PROBABILITY.get(), a.numerator().shiftLeft(1).compareTo(a.denominator()) <= 0 ? a : b);
         return stack;
     }
 
     public static List<ItemStack> products(ItemStack input, WellLevels limits) {
+        return products(input, limits, WellType.SQUARE);
+    }
+
+    public static List<ItemStack> products(ItemStack input, WellLevels limits, WellType target) {
         if (!(input.getItem() instanceof QuantumObjectItem item)) return List.of();
         if (item.type == null) {
             var p = input.get(ModComponents.PROBABILITY.get());
             if (p == null) return List.of();
-            var output = square(limits.fit(WellLevels.maxEnergy(p)));
+            double energy = WellLevels.maxEnergy(p);
+            if (energy == 0) return List.of();
+            var output = excited(target, limits.fit(target, energy));
             return output.isEmpty() ? List.of() : List.of(output);
         }
 
-        var levels = input.get(ModComponents.levels(item.type));
-        if (levels == null || !item.type.valid(levels)) return List.of();
+        var levels = levels(input);
+        if (levels.dimensions() == 0) return List.of();
         var outputs = new ArrayList<ItemStack>(levels.dimensions());
         for (int n : new int[]{levels.x(), levels.y(), levels.z()}) {
             if (n == 0) break;
-            var output = square(limits.fit(item.type.energy(n)));
+            var output = excited(target, limits.fit(target, item.type.energy(n)));
             if (output.isEmpty()) return List.of();
             outputs.add(output);
         }
         return outputs;
     }
 
-    private static ItemStack square(WellLevels levels) {
+    public static ItemStack excited(WellType type, WellLevels levels) {
         if (levels.dimensions() == 0) return ItemStack.EMPTY;
-        var output = new ItemStack(ModItems.EXCITED.get());
-        output.set(ModComponents.levels(WellType.SQUARE), levels);
+        var output = new ItemStack(switch (type) {
+            case SQUARE -> ModItems.EXCITED.get();
+            case HARMONIC -> ModItems.HARMONIC_EXCITED.get();
+            case ATOMIC -> ModItems.ATOMIC_EXCITED.get();
+        });
+        output.set(ModComponents.levels(type), levels);
         return output;
     }
 

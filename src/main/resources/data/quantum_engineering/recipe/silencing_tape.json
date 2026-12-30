@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:slime_ball" }
+  ],
+  "result": { "id": "quantum_engineering:silencing_tape" }
+}

@@ -1,5 +1,6 @@
 package com.moyumora.quantum_engineering.block;
 
+import com.moyumora.quantum_engineering.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -21,11 +22,11 @@ public final class RollerBlock extends Block implements EntityBlock, AdjustableB
 
     public RollerBlock() {
         super(Properties.of().strength(2.5F).sound(SoundType.METAL).noOcclusion());
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP).setValue(ROTATED, false).setValue(REVERSED, false));
+        registerDefaultState(defaultBlockState().setValue(ModSounds.MUFFLED, false).setValue(FACING, Direction.UP).setValue(ROTATED, false).setValue(REVERSED, false));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ROTATED, REVERSED);
+        builder.add(ModSounds.MUFFLED, FACING, ROTATED, REVERSED);
     }
 
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#c:is_cold/overworld"
+  ],
+  "remove": [
+    "#quantum_engineering:cold_lowlands"
+  ]
+}

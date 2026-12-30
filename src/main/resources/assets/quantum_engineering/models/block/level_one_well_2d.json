@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "#steel",
+    "steel": "quantum_engineering:block/potential_barrier_wall",
+    "plate": "quantum_engineering:block/level_one_well_plate",
+    "channel": "quantum_engineering:block/potential_barrier_wall_channel"
+  },
+  "elements": [
+    {"from":[0,0,0],"to":[2,16,16],"faces":{"west":{"texture":"#plate"},"east":{"texture":"#steel"},"down":{"texture":"#steel"},"up":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[0.25,0,0],"to":[2,16,16],"faces":{"west":{"texture":"#channel","tintindex":0}},"shade":false,"neoforge_data":{"ambient_occlusion":false}},
+    {"from":[14,0,0],"to":[16,16,16],"faces":{"west":{"texture":"#steel"},"east":{"texture":"#plate"},"down":{"texture":"#steel"},"up":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[14,0,0],"to":[15.75,16,16],"faces":{"east":{"texture":"#channel","tintindex":0}},"shade":false,"neoforge_data":{"ambient_occlusion":false}},
+    {"from":[2,0,0],"to":[14,2,16],"faces":{"down":{"texture":"#plate"},"up":{"texture":"#steel"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[2,0.25,0],"to":[14,2,16],"faces":{"down":{"texture":"#channel","tintindex":0}},"shade":false,"neoforge_data":{"ambient_occlusion":false}},
+    {"from":[2,14,0],"to":[14,16,16],"faces":{"down":{"texture":"#steel"},"up":{"texture":"#plate"},"north":{"texture":"#steel"},"south":{"texture":"#steel"}}},
+    {"from":[2,14,0],"to":[14,15.75,16],"faces":{"up":{"texture":"#channel","tintindex":0}},"shade":false,"neoforge_data":{"ambient_occlusion":false}}
+  ]
+}

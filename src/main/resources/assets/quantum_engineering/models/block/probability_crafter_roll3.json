@@ -1,0 +1,49 @@
+{
+  "parent": "quantum_engineering:block/probability_crafter",
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "west": {
+          "texture": "#up",
+          "cullface": "west",
+          "rotation": 270
+        },
+        "up": {
+          "texture": "#east",
+          "cullface": "up",
+          "rotation": 270
+        },
+        "east": {
+          "texture": "#down",
+          "cullface": "east",
+          "rotation": 270
+        },
+        "down": {
+          "texture": "#west",
+          "cullface": "down",
+          "rotation": 270
+        },
+        "north": {
+          "texture": "#north",
+          "cullface": "north",
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#south",
+          "cullface": "south",
+          "rotation": 270
+        }
+      }
+    }
+  ]
+}

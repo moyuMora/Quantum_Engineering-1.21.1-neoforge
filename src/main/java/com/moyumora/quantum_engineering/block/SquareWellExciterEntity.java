@@ -7,6 +7,7 @@ import com.moyumora.quantum_engineering.registry.ModBlockEntities;
 import com.moyumora.quantum_engineering.well.SquareWellStructure;
 import com.moyumora.quantum_engineering.well.WellIndex;
 import com.moyumora.quantum_engineering.well.WellLevels;
+import com.moyumora.quantum_engineering.well.WellType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -26,8 +27,6 @@ import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -35,13 +34,12 @@ import java.util.Objects;
 public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
     public static final int TICKS = 20;
     private NonNullList<ItemStack> items = NonNullList.withSize(18, ItemStack.EMPTY);
-    private final SimpleContainerData data = new SimpleContainerData(4);
+    private final SimpleContainerData data = new SimpleContainerData(5);
+    private final WellType type;
     private SquareWellStructure structure;
     private WellLevels limits = WellLevels.NONE;
     private long nextScan;
-    private long nextOutput;
-    private final InvWrapper inventory = new InvWrapper(this);
-    private final List<LogisticsInterfaceEntity> inputs = new ArrayList<>(), outputs = new ArrayList<>();
+    private List<LogisticsInterfaceEntity> ports = List.of();
     private int progress;
     private Container source;
     private int slot;
@@ -52,6 +50,8 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
 
     public SquareWellExciterEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.EXCITER.get(), pos, state);
+        type = ((SquareWellExciterBlock) state.getBlock()).type();
+        data.set(4, type.ordinal());
     }
 
     @Override protected Component getDefaultName() { return getBlockState().getBlock().getName(); }
@@ -66,32 +66,9 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         return new SquareWellMenu(id, inventory, this, data, origin);
     }
 
-    public List<LogisticsInterfaceEntity> ports(boolean output) {
-        return output ? outputs : inputs;
-    }
+    public List<LogisticsInterfaceEntity> ports() { return ports; }
 
-    private void findPorts() {
-        dirty = true;
-        inputs.clear();
-        outputs.clear();
-        if (structure == null) return;
-        var b = structure.shell();
-        for (var p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
-            if (!structure.core().isInside(p) && level.getBlockEntity(p) instanceof LogisticsInterfaceEntity port) {
-                ports(port.output()).add(port);
-            }
-        }
-    }
-
-    public void inputsChanged() { dirty = true; }
-
-    private void export(long now) {
-        nextOutput = now + TICKS;
-        if (outputs.isEmpty()) return;
-        var activeOutputs = outputs.subList(0, Math.min(3, outputs.size()));
-        LogisticsInterfaceEntity.route((ServerLevel) level, inventory, activeOutputs);
-        for (var port : activeOutputs) port.push(now);
-    }
+    public void inventoryChanged() { dirty = true; }
 
     @Override public boolean canPlaceItem(int index, ItemStack stack) {
         return index < 9 && stack.getItem() instanceof QuantumObjectItem;
@@ -104,16 +81,20 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         super.setChanged();
     }
 
+    public WellType type() { return type; }
+
     public WellLevels limits() { return limits; }
 
     public SquareWellStructure structure() { return structure; }
 
+    public int progress() { return progress; }
     public boolean isWorking() { return working; }
 
     // Synchronize geometry and sound state. Slot contents are private to the menu.
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = new CompoundTag();
         if (structure != null) {
+            if (structure.compact()) tag.putBoolean("Compact", true);
             if (working) tag.putBoolean("Working", true);
             var b = structure.core();
             tag.putIntArray("Well", new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), structure.axes()});
@@ -135,7 +116,7 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         if (a.length == 7 && a[6] > 0 && a[6] <= 7) {
             var b = new BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]);
             if (b.getXSpan() <= WellLevels.MAX && b.getYSpan() <= WellLevels.MAX && b.getZSpan() <= WellLevels.MAX) {
-                structure = new SquareWellStructure(b, a[6]);
+                structure = new SquareWellStructure(b, a[6], tag.getBoolean("Compact") ? worldPosition : null);
             }
         }
         working = structure != null && tag.getBoolean("Working");
@@ -145,7 +126,10 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
     @Override public void onLoad() {
         super.onLoad();
         if (level.isClientSide) WellVisuals.update(this, structure);
-        else nextScan = 0;
+        else {
+            nextScan = 0;
+            dirty = true;
+        }
     }
 
     @Override public void onChunkUnloaded() {
@@ -155,7 +139,7 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
             structure = null;
             source = null;
             progress = 0;
-            findPorts();
+            ports = List.of();
         }
     }
 
@@ -164,16 +148,24 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         super.setRemoved();
     }
 
-    public void rescan() { scan(level.getGameTime()); }
+    public void rescan() {
+        dirty = true;
+        scan(level.getGameTime());
+    }
 
     private void scan(long now) {
         nextScan = now + TICKS;
-        var next = SquareWellStructure.largest(level, worldPosition, structure);
+        var match = SquareWellStructure.largest(level, worldPosition, structure);
+        var next = match == null ? null : match.structure();
+        var foundPorts = match == null ? List.<LogisticsInterfaceEntity>of() : match.ports();
+        if (!ports.equals(foundPorts)) {
+            ports = foundPorts;
+            dirty = true;
+        }
         boolean changed = !Objects.equals(next, structure);
         if (changed) WellIndex.update((ServerLevel) level, worldPosition, structure, next);
         structure = next;
-        findPorts();
-        var found = next == null ? WellLevels.NONE : next.limits();
+        var found = next == null ? WellLevels.NONE : next.limits().forType(type());
         if (!found.equals(limits)) {
             limits = found;
             data.set(0, limits.x());
@@ -193,40 +185,73 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         }
     }
 
-    // Simulate all insertions on a copy before consuming a multi-axis input.
-    private ItemStack[] planOutputs(List<ItemStack> products) {
+    private record Placement(Container target, int slot, ItemStack stack) {
+        void apply() { target.setItem(slot, stack); }
+    }
+
+    // Only newly crafted stacks are routed. Reserve the entire batch before touching any inventory.
+    private List<Placement> planOutputs(List<ItemStack> products) {
         if (products.isEmpty()) return null;
-        var output = items.subList(9, 18).toArray(ItemStack[]::new);
-        for (var product : products) {
-            int target = -1;
-            for (int i = 0; i < output.length; i++) {
-                var stack = output[i];
-                if (stack.isEmpty()) {
-                    if (target < 0) target = i;
-                } else if (ItemStack.isSameItemSameComponents(stack, product) && stack.getCount() < getMaxStackSize(stack)) {
-                    target = i;
-                    break;
-                }
-            }
-            if (target < 0) return null;
-            output[target] = product.copyWithCount(output[target].getCount() + 1);
+        var plan = new ArrayList<Placement>(products.size());
+        return reserve(products, plan) ? plan : null;
+    }
+
+    private boolean reserve(List<ItemStack> products, List<Placement> plan) {
+        if (plan.size() == products.size()) return true;
+        var item = products.get(plan.size());
+        if (ports.isEmpty()) return reserveIn(this, products, plan);
+        var matches = new ArrayList<LogisticsInterfaceEntity>();
+        for (var port : ports) {
+            if (port.output() && !port.isRemoved() && port.filtered() && port.accepts(item)) matches.add(port);
         }
-        return output;
+        // Try matching interfaces in random order, then ordinary buffers and finally the controller.
+        while (!matches.isEmpty()) {
+            int i = matches.size() == 1 ? 0 : level.random.nextInt(matches.size());
+            if (reserveIn(matches.remove(i), products, plan)) return true;
+        }
+        for (var port : ports) {
+            if (port.output() && !port.isRemoved() && !port.filtered() && reserveIn(port, products, plan)) return true;
+        }
+        return reserveIn(this, products, plan);
+    }
+
+    // An input can yield up to three products. Backtrack when a later product needs the last free slot.
+    private boolean reserveIn(Container target, List<ItemStack> products, List<Placement> plan) {
+        int start = target == this ? 9 : 0;
+        int slot = -1, count = 0;
+        var product = products.get(plan.size());
+        for (int i = start; i < start + 9; i++) {
+            var stack = target.getItem(i);
+            for (var pending : plan) {
+                if (pending.target == target && pending.slot == i) stack = pending.stack;
+            }
+            if (stack.isEmpty()) {
+                if (slot < 0) slot = i;
+            } else if (ItemStack.isSameItemSameComponents(stack, product)
+                    && stack.getCount() < target.getMaxStackSize(stack)) {
+                slot = i;
+                count = stack.getCount();
+                break;
+            }
+        }
+        if (slot < 0) return false;
+        plan.add(new Placement(target, slot, product.copyWithCount(count + product.getCount())));
+        if (reserve(products, plan)) return true;
+        plan.removeLast();
+        return false;
     }
 
     private boolean validSource() {
-        if (source instanceof LogisticsInterfaceEntity port) {
-            int index = inputs.indexOf(port);
-            if (index < 0 || index >= 3 || port.isRemoved() || port.output() || !port.accepts(input)) return false;
-        }
+        if (source instanceof LogisticsInterfaceEntity port
+                && (port.isRemoved() || port.output() || !ports.contains(port))) return false;
         return source != null && ItemStack.isSameItemSameComponents(input, source.getItem(slot));
     }
 
     private boolean selectFrom(Container candidate) {
         for (int i = 0; i < 9; i++) {
             var stack = candidate.getItem(i);
-            if (stack.isEmpty() || candidate instanceof LogisticsInterfaceEntity port && !port.accepts(stack)) continue;
-            var products = QuantumObjectItem.products(stack, limits);
+            if (stack.isEmpty()) continue;
+            var products = QuantumObjectItem.products(stack, limits, type());
             if (planOutputs(products) == null) continue;
             source = candidate;
             slot = i;
@@ -243,8 +268,7 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         source = null;
         progress = 0;
         if (selectFrom(this)) return;
-        for (int i = 0; i < Math.min(3, inputs.size()); i++) {
-            var port = inputs.get(i);
+        for (var port : ports) {
             if (!port.isRemoved() && !port.output() && selectFrom(port)) return;
         }
     }
@@ -253,14 +277,7 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
         long now = level.getGameTime();
         // Revalidate at completion too if an insertion started between periodic scans.
         if (now >= nextScan || progress == TICKS - 1) scan(now);
-        if (structure != null) {
-            for (int i = 0; i < Math.min(3, inputs.size()); i++) {
-                var port = inputs.get(i);
-                if (!port.isRemoved() && !port.output()) port.pull(now);
-            }
-            if (now >= nextOutput) export(now);
-            if (dirty) selectInput();
-        }
+        if (structure != null && dirty) selectInput();
         // Sample before completion resets the source, so consecutive products share one sound.
         if (working != (source != null)) {
             working = source != null;
@@ -270,9 +287,8 @@ public final class SquareWellExciterEntity extends BaseContainerBlockEntity {
             var output = planOutputs(results);
             // Shared interfaces keep the stack until a machine can commit the entire recipe.
             if (output != null && validSource() && !source.removeItem(slot, 1).isEmpty()) {
-                for (int i = 0; i < output.length; i++) items.set(i + 9, output[i]);
+                output.forEach(Placement::apply);
                 setChanged();
-                export(now);
             }
             source = null;
             progress = 0;

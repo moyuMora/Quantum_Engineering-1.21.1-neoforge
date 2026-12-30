@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "iii",
+    "iii",
+    "iii"
+  ],
+  "key": {
+    "i": {
+      "item": "quantum_engineering:cryogenic_metal_ingot"
+    }
+  },
+  "result": {
+    "id": "quantum_engineering:cryogenic_metal_block"
+  }
+}

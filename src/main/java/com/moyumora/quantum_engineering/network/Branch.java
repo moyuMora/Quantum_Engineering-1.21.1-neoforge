@@ -25,7 +25,7 @@ public record Branch(UUID id, BlockState original, Fraction probability) {
         var state = NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound("Original"));
         try {
             var weight = Fraction.parse(tag.getString("Probability"));
-            if (state.isAir() || state.hasBlockEntity() || weight.equals(Fraction.ZERO)) return null;
+            if (!Quantization.canStore(state) || weight.equals(Fraction.ZERO)) return null;
             return new Branch(tag.getUUID("Group"), state, weight);
         } catch (IllegalArgumentException invalid) {
             return null;

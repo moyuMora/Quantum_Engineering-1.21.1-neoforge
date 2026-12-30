@@ -1,6 +1,5 @@
 package com.moyumora.quantum_engineering.network;
 
-import com.moyumora.quantum_engineering.block.DetectorBlock;
 import com.moyumora.quantum_engineering.block.PipeBlock;
 import com.moyumora.quantum_engineering.block.QuantumBlock;
 import com.moyumora.quantum_engineering.block.QuantumBlockEntity;
@@ -80,11 +79,8 @@ public final class PistonTransfer {
             var target = level.getBlockState(next);
             boolean port = PipeBlock.port(target, move.getOpposite());
             if (state.isAir() || (!target.isAir() && !port)) return;
-            boolean detector = state.getBlock() instanceof DetectorBlock;
-            if (!PistonBaseBlock.isPushable(state, level, pos, move, detector, move)) return;
-            if (detector) {
-                step.destroy.add(pos);
-            } else if (!port) {
+            if (!PistonBaseBlock.isPushable(state, level, pos, move, false, move)) return;
+            if (!port) {
                 if (!step.take(pos)) return;
                 var load = step.sources.get(pos);
                 if (step.place(next, load)) step.motions.add(PortMotion.slide(next, move, load));
@@ -92,11 +88,11 @@ public final class PistonTransfer {
             } else {
                 var network = PipeNetwork.at(level, next);
                 var entry = new Port(next, move.getOpposite());
-                if (!network.canTransfer() || !network.ports().contains(entry) || forbidden(state)) return;
+                if (!network.canTransfer() || !network.ports().contains(entry)) return;
                 var ports = Set.copyOf(network.ports());
                 var plan = transfers.computeIfAbsent(ports, ignored -> new PistonTransfer(level));
                 if (!plan.take(pos)) return;
-                if (forbidden(plan.sources.get(pos).original())) plan.sources.remove(pos);
+                if (!plan.mayEnter(pos)) plan.sources.remove(pos);
                 else plan.enter(ports, entry);
             }
         });
@@ -110,8 +106,10 @@ public final class PistonTransfer {
         step.commit();
     }
 
-    private static boolean forbidden(BlockState state) {
-        return state.is(Blocks.SLIME_BLOCK) || state.is(Blocks.HONEY_BLOCK);
+    private boolean mayEnter(BlockPos pos) {
+        var state = sources.get(pos).original();
+        return !state.is(Blocks.SLIME_BLOCK) && !state.is(Blocks.HONEY_BLOCK)
+                && Quantization.allowed(level, pos, state);
     }
 
     private boolean take(BlockPos pos) {
@@ -125,7 +123,7 @@ public final class PistonTransfer {
             value = entity.branch();
             if (value == null || !QuantumData.get(level).valid(level, pos, value)) return false;
         } else {
-            if (state.hasBlockEntity()) return false;
+            if (!Quantization.canStore(state)) return false;
             value = new Branch(UUID.randomUUID(), state, Fraction.ONE);
         }
         sources.put(pos, value);
@@ -166,7 +164,7 @@ public final class PistonTransfer {
             BlockPos next = pos.relative(move);
             if (PipeBlock.port(level.getBlockState(next), move.getOpposite())) {
                 Port entry = new Port(next, move.getOpposite());
-                if (visited.contains(entry) || forbidden(sources.get(pos).original())) return false;
+                if (visited.contains(entry) || !mayEnter(pos)) return false;
                 var network = PipeNetwork.at(level, next);
                 if (!network.canTransfer()) return false;
                 var ports = Set.copyOf(network.ports());
@@ -204,7 +202,7 @@ public final class PistonTransfer {
             if (PipeBlock.port(state, port.face().getOpposite())) continue;
             if (!state.isAir()) {
                 if (emptyExitsOnly) continue;
-                boolean crush = state.getBlock() instanceof DetectorBlock || state.is(ModBlocks.FRAME.get());
+                boolean crush = state.is(ModBlocks.FRAME.get());
                 if (!PistonBaseBlock.isPushable(state, level, outside, port.face(), crush, port.face())) continue;
                 var chain = new PistonStructureResolver(level, port.pipe(), port.face(), true);
                 if (!chain.resolve()) {
@@ -237,7 +235,7 @@ public final class PistonTransfer {
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || !PistonBaseBlock.isPushable(state, level, pos, port.face().getOpposite(),
                     false, port.face())) continue;
-            if (forbidden(state) || !plan.take(pos)) return false;
+            if (!plan.take(pos) || !plan.mayEnter(pos)) return false;
             entries.add(port);
         }
         if (entries.isEmpty()) return false;
@@ -259,11 +257,7 @@ public final class PistonTransfer {
         }
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_MOVE_BY_PISTON;
         for (BlockPos pos : destroy) {
-            if (before.get(pos).getBlock() instanceof DetectorBlock) {
-                DetectorBlock.dropWhenPushed(level, pos, level.random);
-            } else {
-                Block.dropResources(before.get(pos), level, pos, level.getBlockEntity(pos));
-            }
+            Block.dropResources(before.get(pos), level, pos, level.getBlockEntity(pos));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
         }
         for (BlockPos pos : sources.keySet()) {
@@ -274,8 +268,7 @@ public final class PistonTransfer {
                 level.setBlock(pos, branch.original(), flags);
             } else {
                 level.setBlock(pos, ModBlocks.QUANTUM.get().defaultBlockState(), flags);
-                QuantumData.get(level).put(pos, branch);
-                ((QuantumBlockEntity) level.getBlockEntity(pos)).initialize(branch);
+                QuantumData.get(level).register(level, pos, branch);
             }
         });
         motions.forEach(motion -> motion.send(level));

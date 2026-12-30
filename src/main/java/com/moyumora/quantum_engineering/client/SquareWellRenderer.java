@@ -8,6 +8,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.moyumora.quantum_engineering.QuantumEngineering;
 import com.moyumora.quantum_engineering.block.SquareWellExciterEntity;
+import com.moyumora.quantum_engineering.block.LevelOneWellBlock;
+import com.moyumora.quantum_engineering.block.OrientedMachineBlock;
+import com.moyumora.quantum_engineering.block.AdjustableBlock;
+import com.moyumora.quantum_engineering.well.WellType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -18,6 +22,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.util.FastColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -36,8 +41,6 @@ public final class SquareWellRenderer implements BlockEntityRenderer<SquareWellE
             QuantumEngineering.MODID, "textures/particle/well_light.png"), false);
     private static final ModelPart.Cube BAR = new ModelPart.Cube(0, 0, 0, 0, 0, 16, 16, 16,
             0, 0, 0, false, 64, 32, EnumSet.allOf(Direction.class));
-    private static final int WALL = 0xFF65FFCE;
-    private static final int WAVE = 0xFF72CFFF;
 
     // Keep the opaque depth test, then composite the visible points over translucent glass.
     // All visible wells share one batch and one target, allocated only while needed.
@@ -96,45 +99,64 @@ public final class SquareWellRenderer implements BlockEntityRenderer<SquareWellE
                                  MultiBufferSource buffers, int light, int overlay) {
         var structure = entity.structure();
         if (structure == null) return;
+        if (entity.isWorking()) panelGlow(entity, pose.last(), buffers);
         var core = structure.core();
         var pos = entity.getBlockPos();
         int x = core.getXSpan(), y = core.getYSpan(), z = core.getZSpan();
-        pose.pushPose();
-        pose.translate(core.minX() - pos.getX(), core.minY() - pos.getY(), core.minZ() - pos.getZ());
-        var bars = buffers.getBuffer(FRAME);
-        float t = 0.0625f;
-        for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 2; j++) {
-                bar(pose, bars, light, 0, i*(y-t), j*(z-t), x, t, t);
-                bar(pose, bars, light, i*(x-t), t, j*(z-t), t, y-2*t, t);
-                bar(pose, bars, light, i*(x-t), j*(y-t), t, t, t, z-2*t);
-            }
-        }
-        pose.translate(x * .5, y * .5, z * .5);
-        // Keep the longest axis, but always include world Y in the wave plane.
         int horizontal = x >= z ? 0 : 2;
         boolean tall = y > Math.max(x, z);
         int along = tall ? 1 : horizontal;
         int up = tall ? horizontal : 1;
         var span = new Vector3f(x, y, z);
+        if (structure.compact()) {
+            var center = core.getCenter();
+            var state = entity.getLevel().getBlockState(center);
+            if (!(state.getBlock() instanceof LevelOneWellBlock block)) return;
+            var face = block.displayFace(state, entity.getLevel(), center);
+            if (face == null) return;
+            along = face.getAxis() == Direction.Axis.X ? 2 : 0;
+            up = face.getAxis() == Direction.Axis.Y ? 2 : 1;
+            span.set(.74f);
+        }
+        pose.pushPose();
+        pose.translate(core.minX() - pos.getX(), core.minY() - pos.getY(), core.minZ() - pos.getZ());
+        if (!structure.compact()) {
+            var bars = buffers.getBuffer(FRAME);
+            float t = .0625f;
+            for (int i = 0; i < 2; i++) {
+                for (int j = 0; j < 2; j++) {
+                    bar(pose, bars, light, 0, i*(y-t), j*(z-t), x, t, t);
+                    bar(pose, bars, light, i*(x-t), t, j*(z-t), t, y-2*t, t);
+                    bar(pose, bars, light, i*(x-t), j*(y-t), t, t, t, z-2*t);
+                }
+            }
+        }
+        pose.translate(x * .5, y * .5, z * .5);
         float length = span.get(along), height = span.get(up);
         queued = true;
-        var points = new Points(pose.last(), POINTS.getBuffer(LIGHT), along, up, Math.min(.135f, .055f * length));
-        float edge = length * .45f, half = length * .34f, depth = height * .33f;
-        points.line(-edge, depth, -half, depth);
-        points.line(-half, depth, -half, -depth);
-        points.line(-half, -depth, half, -depth);
-        points.line(half, -depth, half, depth);
-        points.line(half, depth, edge, depth);
-
+        float radius = Math.min(.135f, .048f * length) * (entity.isWorking() ? 1.15f : 1);
+        var points = new Points(pose.last(), POINTS.getBuffer(LIGHT), along, up, radius, WellVisuals.color(entity.type()));
         double time = entity.getLevel().getGameTime() % 60 + partialTick;
-        float amplitude = depth * .78f * (float) Math.cos(time * Math.PI / 30);
-        int samples = (int) Math.ceil((2 * half + 10 * Math.abs(amplitude)) / (points.radius * .44f));
-        for (int i = 0; i <= samples; i++) {
-            float u = (float) i / samples;
-            points.dot((2*u-1)*half, amplitude * (float) Math.sin(u * 5 * Math.PI), WAVE);
-        }
+        points.graph(entity.type(), length * .45f, height * .33f, time * Math.PI / 30);
         pose.popPose();
+    }
+
+    private static void panelGlow(SquareWellExciterEntity entity, PoseStack.Pose pose, MultiBufferSource buffers) {
+        var state = entity.getBlockState();
+        var front = state.getValue(OrientedMachineBlock.FACING).getNormal();
+        var left = AdjustableBlock.right(state).getNormal();
+        var up = left.cross(front);
+        var buffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(
+                QuantumEngineering.MODID, "textures/block/" + entity.type().id + "_exciter_working.png"), false));
+        for (int i = 0; i < 4; i++) {
+            int u = i == 1 || i == 2 ? 1 : 0, v = i < 2 ? 1 : 0;
+            float dx = .5f - u, dy = .5f - v;
+            buffer.addVertex(pose, .5f + .501f*front.getX() + dx*left.getX() + dy*up.getX(),
+                            .5f + .501f*front.getY() + dx*left.getY() + dy*up.getY(),
+                            .5f + .501f*front.getZ() + dx*left.getZ() + dy*up.getZ())
+                    .setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(LightTexture.FULL_BRIGHT).setNormal(front.getX(), front.getY(), front.getZ());
+        }
     }
 
     private static void bar(PoseStack pose, VertexConsumer buffer, int light,
@@ -149,12 +171,13 @@ public final class SquareWellRenderer implements BlockEntityRenderer<SquareWellE
     private static final class Points {
         final PoseStack.Pose pose;
         final VertexConsumer buffer;
-        final int along, up;
+        final int along, up, color;
         final float radius;
         final Vector3f center = new Vector3f();
         final Vector3f right, vertical;
 
-        Points(PoseStack.Pose pose, VertexConsumer buffer, int along, int up, float radius) {
+        Points(PoseStack.Pose pose, VertexConsumer buffer, int along, int up, float radius, int color) {
+            this.color = color;
             this.pose = pose;
             this.buffer = buffer;
             this.along = along;
@@ -165,11 +188,42 @@ public final class SquareWellRenderer implements BlockEntityRenderer<SquareWellE
             vertical = new Vector3f(0, radius, 0).rotate(rotation);
         }
 
+        void graph(WellType type, float edge, float depth, double phase) {
+            float half = type == WellType.SQUARE ? edge * .76f : edge * .94f;
+            int steps = (int) Math.ceil((2 * edge + 9 * depth) / (radius * .44f));
+            if (type == WellType.SQUARE) {
+                line(-edge, depth, -half, depth);
+                line(-half, depth, -half, -depth);
+                line(-half, -depth, half, -depth);
+                line(half, -depth, half, depth);
+                line(half, depth, edge, depth);
+            }
+            // At half height, the branches of y = 2s² - 1 meet the wave at s = ±1/√2.
+            float waveHalf = type == WellType.HARMONIC ? half / (float) Math.sqrt(2) : half;
+            float amplitude = depth * .78f * (float) Math.cos(phase);
+            int wave = FastColor.ARGB32.lerp(.68f, color, -1);
+            for (int i = 0; i <= steps; i++) {
+                float u = (float) i / steps, s = 2*u - 1;
+                float y = amplitude * (float) Math.sin(u * 5 * Math.PI);
+                if (type == WellType.HARMONIC) {
+                    dot(s * half, depth * (2*s*s - 1), color);
+                    y *= 1 - s*s;
+                } else if (type == WellType.ATOMIC) {
+                    float x = (float) Math.cos(u * 2 * Math.PI);
+                    float offset = .42f * (float) Math.sin(u * 2 * Math.PI);
+                    dot(half * x, depth * (.87f*x + offset), color);
+                    dot(half * x, depth * (-.87f*x + offset), color);
+                }
+                dot(s * waveHalf, y, wave);
+            }
+            if (type == WellType.ATOMIC) dot(0, 0, -1);
+        }
+
         void line(float x, float y, float endX, float endY) {
             int count = (int) Math.ceil(Math.hypot(endX - x, endY - y) / (radius * .4f));
             for (int i = 0; i <= count; i++) {
                 float u = (float) i / count;
-                dot(x + u * (endX - x), y + u * (endY - y), WALL);
+                dot(x + u * (endX - x), y + u * (endY - y), color);
             }
         }
 

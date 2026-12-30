@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -60,6 +59,12 @@ public final class RollerTests {
                         var ctx = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.ROLLER.get()), hit);
                         var piston = Blocks.PISTON.getStateForPlacement(ctx).getValue(PistonBaseBlock.FACING);
                         var placed = ModBlocks.ROLLER.get().getStateForPlacement(ctx);
+                        for (var machine : java.util.List.of(ModBlocks.EXCITER.get(), ModBlocks.INTERFACE.get(),
+                                ModBlocks.PROBABILITY.get(), ModBlocks.TRANSFER.get())) {
+                            var state = machine.getStateForPlacement(ctx);
+                            h.assertTrue(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)
+                                    == ctx.getHorizontalDirection().getOpposite(), "Machine tilted on placement");
+                        }
                         seen.add(piston);
                         h.assertTrue(RollerBlock.axle(placed) == piston, "Mismatch " + face + " " + yaw + "/" + pitch);
                         h.assertTrue(placed.getValue(RollerBlock.FACING).getAxis() != piston.getAxis(), "Parallel contact");
@@ -281,7 +286,7 @@ public final class RollerTests {
         var clicks = new ArrayList<Float>();
         Consumer<PlayLevelSoundEvent.AtPosition> listen = event -> {
             if (event.getLevel() == level && BlockPos.containing(event.getPosition()).equals(p)
-                    && (event.getSound().value() == SoundEvents.COMPARATOR_CLICK
+                    && (event.getSound().value() == ModSounds.MOTOR_REVERSE.get()
                     || event.getSound().value() == ModSounds.PULSE_SWITCH.get())) clicks.add(event.getOriginalPitch());
         };
         NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, listen);

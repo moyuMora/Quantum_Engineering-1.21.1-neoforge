@@ -1,6 +1,7 @@
 package com.moyumora.quantum_engineering.mixin;
 
 import com.moyumora.quantum_engineering.network.QuantumData;
+import com.moyumora.quantum_engineering.block.MachineSilencing;
 import com.moyumora.quantum_engineering.well.WellIndex;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -19,8 +20,10 @@ abstract class LevelMixin {
     @Inject(method = "markAndNotifyBlock", at = @At("TAIL"))
     private void quantumEngineering$wellChanged(BlockPos pos, LevelChunk chunk, BlockState old, BlockState next,
                                                  int flags, int depth, CallbackInfo ci) {
-        if (!old.isAir() && !old.is(next.getBlock()) && (Object) this instanceof ServerLevel server)
+        if (!old.isAir() && !old.is(next.getBlock()) && (Object) this instanceof ServerLevel server) {
+            if (chunk != null) MachineSilencing.replaced(chunk, pos, old, next);
             WellIndex.rescan(server, pos);
+        }
     }
 
     @Inject(method = "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z",

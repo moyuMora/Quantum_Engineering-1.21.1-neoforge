@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#quantum_engineering:cold_mountains",
+  "features": "quantum_engineering:mountain_cryogenic_metal_ore",
+  "step": "underground_ores"
+}

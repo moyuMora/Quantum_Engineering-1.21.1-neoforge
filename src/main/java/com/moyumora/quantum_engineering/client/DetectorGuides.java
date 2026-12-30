@@ -6,6 +6,9 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.moyumora.quantum_engineering.QuantumEngineering;
 import com.moyumora.quantum_engineering.block.ProbabilityMachineBlock;
 import com.moyumora.quantum_engineering.block.ProbabilityTransferBlock;
+import com.moyumora.quantum_engineering.block.RandomAcceleratorEntity;
+import com.moyumora.quantum_engineering.registry.ModBlocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import org.joml.Vector3f;
@@ -61,13 +64,17 @@ public final class DetectorGuides {
         }
     }
 
+    private static boolean supported(BlockState state) {
+        return state.getBlock() instanceof ProbabilityMachineBlock || state.is(ModBlocks.ACCELERATOR.get());
+    }
+
     @SubscribeEvent
     public static void point(RightClickBlock event) {
         if (event.getEntity() != Minecraft.getInstance().player) return;
         var stack = event.getItemStack();
         if (!stack.is(ModItems.WRENCH.get()) || WrenchItem.mode(stack) != WrenchItem.Mode.POINTER) return;
         var level = Minecraft.getInstance().level;
-        if (level == null || !(level.getBlockState(event.getPos()).getBlock() instanceof ProbabilityMachineBlock)) return;
+        if (level == null || !supported(level.getBlockState(event.getPos()))) return;
         detector = event.getPos().immutable();
         world = level;
         until = level.getGameTime() + 100;
@@ -78,7 +85,7 @@ public final class DetectorGuides {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || world == null) return;
         var mc = Minecraft.getInstance();
         if (mc.level != world || world.getGameTime() >= until
-                || !(world.getBlockState(detector).getBlock() instanceof ProbabilityMachineBlock)) {
+                || !supported(world.getBlockState(detector))) {
             world = null;
             return;
         }
@@ -89,13 +96,17 @@ public final class DetectorGuides {
         pose.pushPose();
         pose.mulPose(event.getModelViewMatrix());
         var state = world.getBlockState(detector);
-        for (int index = 0; index < 2; index++) {
-            var pos = ProbabilityMachineBlock.input(state, detector, index == 0);
+        boolean accelerator = state.is(ModBlocks.ACCELERATOR.get());
+        for (int index = 0; index < (accelerator ? 1 : 2); index++) {
+            var pos = accelerator ? RandomAcceleratorEntity.target(state, detector)
+                    : ProbabilityMachineBlock.input(state, detector, index == 0);
             var box = new AABB(pos).deflate(0.31).move(-camera.x, -camera.y, -camera.z);
             boolean empty = world.isEmptyBlock(pos);
-            boolean blue = !(state.getBlock() instanceof ProbabilityTransferBlock)
-                    || state.getValue(ProbabilityTransferBlock.REVERSED) == (index == 0);
-            if (blue) LevelRenderer.renderLineBox(pose, lines, box, 0.1F, empty ? .62F : .24F, empty ? 1F : .62F, 1F);
+            boolean blue = !accelerator && (!(state.getBlock() instanceof ProbabilityTransferBlock)
+                    || state.getValue(ProbabilityTransferBlock.REVERSED) == (index == 0));
+            if (accelerator) LevelRenderer.renderLineBox(pose, lines, box,
+                    empty ? 1F : .78F, empty ? .88F : .57F, empty ? .19F : .04F, 1F);
+            else if (blue) LevelRenderer.renderLineBox(pose, lines, box, 0.1F, empty ? .62F : .24F, empty ? 1F : .62F, 1F);
             else LevelRenderer.renderLineBox(pose, lines, box, empty ? 0.19F : 0.02F,
                     empty ? 1F : 0.49F, empty ? 0.39F : 0.19F, 1F);
         }

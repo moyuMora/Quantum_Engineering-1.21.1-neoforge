@@ -91,8 +91,7 @@ final class ProbabilityRecipeScreen extends Screen {
             recipe.draw(g, x, y, true);
             if (mouseY < y || mouseY >= y + ProbabilityDisplay.HEIGHT) continue;
             if (mouseY < y + ProbabilityDisplay.ITEM_Y && mouseX >= x && mouseX < x + ProbabilityDisplay.WIDTH) {
-                var note = Component.translatable("gui.quantum_engineering." + (recipe.fallback() ? "fallback" : recipe.refund() ? "refund" : "swap"));
-                g.renderTooltip(font, note, mouseX, mouseY);
+                g.renderTooltip(font, recipe.hint(), mouseX, mouseY);
             }
             for (int i = 0; i < 3; i++) {
                 int sx = x + ProbabilityDisplay.itemX(i), sy = y + ProbabilityDisplay.ITEM_Y;

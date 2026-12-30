@@ -49,17 +49,23 @@ public final class WellIndex {
                 .map(SquareWellExciterEntity.class::cast).toList();
     }
 
-    public static SquareWellExciterEntity owner(ServerLevel level, LogisticsInterfaceEntity port) {
-        var all = controllers(level, port.getBlockPos());
-        for (var machine : all) {
-            int index = machine.ports(port.output()).indexOf(port);
-            if (index >= 0 && index < 3) return machine;
+    static boolean claimedByOther(ServerLevel level, BlockPos pos, BlockPos controller) {
+        for (var machine : controllers(level, pos)) {
+            var well = machine.structure();
+            if (well != null && well.compact() && !controller.equals(machine.getBlockPos()) && !machine.isRemoved()) return true;
         }
-        return all.isEmpty() ? null : all.getFirst();
+        return false;
     }
 
-    public static void inputChanged(ServerLevel level, BlockPos pos) {
-        for (var machine : controllers(level, pos)) machine.inputsChanged();
+    public static SquareWellExciterEntity owner(ServerLevel level, LogisticsInterfaceEntity port) {
+        for (var machine : controllers(level, port.getBlockPos())) {
+            if (machine.ports().contains(port)) return machine;
+        }
+        return null;
+    }
+
+    public static void inventoryChanged(ServerLevel level, BlockPos pos) {
+        for (var machine : controllers(level, pos)) machine.inventoryChanged();
     }
 
     public static void rescan(ServerLevel level, BlockPos pos) {

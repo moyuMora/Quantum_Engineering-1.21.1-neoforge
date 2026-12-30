@@ -1,0 +1,4 @@
+{
+  "parent": "quantum_engineering:block/universal_logistics_interface_on",
+  "transform": { "origin": "center", "rotation": { "z": -90 } }
+}
